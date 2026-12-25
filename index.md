@@ -32,12 +32,14 @@ invalidation.
 `errorlocate` can be installed from CRAN:
 
 ``` r
+
 install.packages("errorlocate")
 ```
 
 Beta versions can be installed with `drat`:
 
 ``` r
+
 drat::addRepo("data-cleaning")
 install.packages("errorlocate")
 ```
@@ -46,18 +48,21 @@ The latest development version of `errorlocate` can be installed from
 github with `devtools`:
 
 ``` r
+
 devtools::install_github("data-cleaning/errorlocate")
 ```
 
 # Usage
 
 ``` r
+
 library(errorlocate)
 #> Loading required package: validate
-rules <- validator( profit == turnover - cost
-                  , cost >= 0.6 * turnover
-                  , turnover >= 0
-                  , cost >= 0 # is implied
+rules <- validator(
+  profit == turnover - cost,
+  cost >= 0.6 * turnover,
+  turnover >= 0,
+  cost >= 0 # is implied
 )
 
 data <- data.frame(profit=750, cost=125, turnover=200)

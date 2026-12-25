@@ -69,7 +69,10 @@ locate_errors(
 
 - timeout:
 
-  maximum number of seconds that the localizer should use per record.
+  maximum number of seconds that is spent on a record, default 60. If
+  time runs out the best solution so far is used; when there is none,
+  `$solution` is `FALSE` for that record. lpSolve checks the time only
+  now and then, so it can take slightly longer. Use `Inf` for no limit.
 
 - weight:
 
@@ -78,7 +81,7 @@ locate_errors(
 
 - ref:
 
-  `data.frame` optional reference data to be used in the rules checking
+  not supported (yet), gives an error when it is used.
 
 ## Value
 
@@ -99,8 +102,6 @@ changed. See [`expand_weights()`](expand_weights.md) for more details.
 problem. See the vignettes for details. The solver has many options, see
 [`lpSolveAPI::lp.control.options()`](https://rdrr.io/pkg/lpSolveAPI/man/lp.control.options.html).
 Noteworthy options include:
-
-- `timeout`: restricts the time the solver spends on a record (seconds)
 
 - `break.at.value`: set this to `minimum weight + 1` to improve speed.
 
@@ -131,14 +132,16 @@ Other error finding: [`errorlocation-class`](errorlocation.md),
 ## Examples
 
 ``` r
-rules <- validator( profit + cost == turnover
-                  , cost >= 0.6 * turnover # cost should be at least 60% of turnover
-                  , turnover >= 0 # cannot be negative.
-                  )
-data <- data.frame( profit   = 755
-                  , cost     = 125
-                  , turnover = 200
-                  )
+rules <- validator(
+  profit + cost == turnover,
+  cost >= 0.6 * turnover, # cost should be at least 60% of turnover
+  turnover >= 0 # cannot be negative.
+)
+data <- data.frame(
+  profit   = 755,
+  cost     = 125,
+  turnover = 200
+)
 
 # use set.seed to make results reproducible
 set.seed(42)
@@ -159,9 +162,10 @@ summary(le)
 #>   errors records
 #> 1      1       1
 
-v_categorical <- validator( branch %in% c("government", "industry")
-                          , tax %in% c("none", "VAT")
-                          , if (tax == "VAT") branch == "industry"
+v_categorical <- validator(
+  branch %in% c("government", "industry"),
+  tax %in% c("none", "VAT"),
+  if (tax == "VAT") branch == "industry"
 )
 
 data <- read.csv(text=
@@ -174,10 +178,11 @@ locate_errors(data, v_categorical)$errors
 #> [1,]  FALSE  TRUE
 #> [2,]  FALSE FALSE
 
-v_logical <- validator( citizen %in% c(TRUE, FALSE)
-                      , voted %in% c(TRUE, FALSE)
-                      ,  if (voted == TRUE) citizen == TRUE
-                      )
+v_logical <- validator(
+  citizen %in% c(TRUE, FALSE),
+  voted %in% c(TRUE, FALSE),
+  if (voted == TRUE) citizen == TRUE
+)
 
 data <- data.frame(voted = TRUE, citizen = FALSE)
 
@@ -187,9 +192,10 @@ locate_errors(data, v_logical, weight=c(2,1))$errors
 #> [1,] FALSE    TRUE
 
 # try a conditional rule
-v <- validator( married %in% c(TRUE, FALSE)
-              , if (married==TRUE) age >= 17
-              )
+v <- validator(
+  married %in% c(TRUE, FALSE),
+  if (married==TRUE) age >= 17
+)
 data <- data.frame( married = TRUE, age = 16)
 
 set.seed(42)

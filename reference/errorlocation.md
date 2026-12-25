@@ -4,6 +4,8 @@
 per cell, whether a value is flagged as erroneous (`TRUE`), valid
 (`FALSE`), or missing (`NA`).
 
+## Details
+
 - A record-based error is restricted to one observation.
   [`errorlocate()`](errorlocate-package.md) using the Fellegi-Holt
   algorithm assumes errors are record-based.
@@ -11,8 +13,6 @@ per cell, whether a value is flagged as erroneous (`TRUE`), valid
 - A variable-based error is a flaw in a uni- or multivariate
   distribution. Correcting it typically requires changing multiple
   observations or aggregate totals.
-
-## Details
 
 Current implementation assumes record-based errors. Retrieve error
 locations with
@@ -29,7 +29,8 @@ returns `NA` for missing values.
   missing (`NA`) or valid (`FALSE`)
 
 - `$weight`: The total weight per record. A weight of 0 means no errors
-  were detected.
+  were detected. For invalid records it includes the weight of missing
+  values.
 
 - `$status`: The
   [status](https://rdrr.io/pkg/lpSolveAPI/man/solve.lpExtPtr.html) of

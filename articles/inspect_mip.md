@@ -1,6 +1,7 @@
 # Inspecting the errorlocate Mixed Integer Program
 
 ``` r
+
 library(errorlocate)
 #> Loading required package: validate
 ```
@@ -48,32 +49,49 @@ see how these rules in validator can be formally defined.
 
 ## Formal description
 
-### Rule $r_{i}(\mathbf{x})$
+### Rule $`r_i(\mathbf{x})`$
 
-Each translatable rule $r_{i}(\mathbf{x})$ can be written as a
-disjunction of atomic clauses $C_{i}^{j}(x)$: it is a function $r_{i}$
+Each translatable rule $`r_i(\mathbf{x})`$ can be written as a
+disjunction of atomic clauses $`C_i^j(x)`$: it is a function $`r_i`$
 that operates on (some of) the values of record
-$\mathbf{x} = \left( x_{1},\ldots,x_{n} \right)$ and is `TRUE` (valid)
-or `FALSE` (not valid)
+$`\mathbf{x} = (x_1, \ldots, x_n)`$ and is `TRUE` (valid) or `FALSE`
+(not valid)
 
-$$r_{i}(\mathbf{x}) = \bigvee\limits_{j}C_{i}^{j}(\mathbf{x})$$
+``` math
+r_i(\mathbf{x}) = \bigvee_j C_i^j(\mathbf{x})
+```
 
 with each atomic clause:
 
-$$C_{i}^{j}(\mathbf{x}) = \left\{ \begin{array}{l}
-{\mathbf{a}^{T}\mathbf{x} \leq b} \\
-{\mathbf{a}^{T}\mathbf{x} = b} \\
-{x_{j} \in F_{ij}{\text{with}\mspace{6mu}}F_{ij} \subseteq D_{j}} \\
-{x_{j} \notin F_{ij}{\text{with}\mspace{6mu}}F_{ij} \subseteq D_{j}} \\
+``` math
+C_i^j(\mathbf{x}) = \left\{
+  \begin{array}{l}
+ \mathbf{a}^T\mathbf{x} \leq b \\
+  \mathbf{a}^T\mathbf{x} = b \\
+  x_j \in F_{ij}  \textrm{with } F_{ij} \subseteq D_j \\
+  x_j \not\in F_{ij} \textrm{with } F_{ij} \subseteq D_j \\
+  \end{array}
+\right.
+```
 
-\end{array} \right.$$
+Each linear, categorical or conditional rule $`r_i`$ can be written in
+this form, or as several rules of this form that all must hold. Rules
+are rewritten with:
 
-Each linear, categorical or conditional rule $r_{i}$ can be written in
-this form.
+| rule          | becomes             |
+|:--------------|:--------------------|
+| `if (A) B`    | `!A | B`            |
+| `!(A & B)`    | `!A | !B`           |
+| `!(A | B)`    | `!A` and `!B`       |
+| `(A & B) | C` | `A | C` and `B | C` |
+
+So `if (x > 0) y > 0 & z > 0` is split into `x <= 0 | y > 0` and
+`x <= 0 | z > 0`.
 
 ### Example 1
 
 ``` r
+
 rules <- validator(example_1 = if (income > 0) age >= 16)
 rules$exprs()
 #> $example_1
@@ -89,6 +107,7 @@ OR `age >=16`)
 ### Example 2
 
 ``` r
+
 rules <- validator(example_2 = if (has_house == "yes") income >= 1000)
 rules$exprs()
 #> $example_2
@@ -103,35 +122,72 @@ So the rule `if (has_house == "yes") income >= 1000)` can be written as
 
 ## Rule system:
 
-The rules form a system $R(\mathbf{x})$:
+The rules form a system $`R(\mathbf{x})`$:
 
-$$R(\mathbf{x}) = \bigwedge\limits_{i}r_{i}$$ which means that all rules
-$r_{i}$ must be valid. If $R(\mathbf{x})$ is true for record
-$\mathbf{x}$, then the record is valid, otherwise one (or more) of the
-rules is violated.
+``` math
+R(\mathbf{x}) = \bigwedge_i r_i
+```
+which means that all rules $`r_i`$ must be valid. If $`R(\mathbf{x})`$
+is true for record $`\mathbf{x}`$, then the record is valid, otherwise
+one (or more) of the rules is violated.
 
 ## Mixed Integer Programming to FH
 
-Each rule set $R(\mathbf{x})$ can be translated into a mip problem and
+Each rule set $`R(\mathbf{x})`$ can be translated into a mip problem and
 solved.
 
-$$\begin{array}{r}
-{{\text{Minimize}\mspace{6mu}}f(\mathbf{x}) = 0;} \\
-{{\text{s.t.}\mspace{6mu}}{\mathbf{R}\mathbf{x}} \leq \mathbf{d}} \\
+``` math
+\begin{array}{r}
+  \textrm{Minimize } f(\mathbf{x}) = 0; \\
+  \textrm{s.t. }\mathbf{Rx} \leq \mathbf{d} \\
+\end{array}
+```
+ - $`f(\mathbf{x})`$ is the (weighted) number of changed variable:
+$`\delta_i \in {0,1}`$
 
-\end{array}$$ - $f(\mathbf{x})$ is the (weighted) number of changed
-variable: $\delta_{i} \in {0,1}$
+``` math
+f(\mathbf{x}) = \sum_{i=1}^N w_i \delta_i
+```
 
-$$f(\mathbf{x}) = \sum\limits_{i = 1}^{N}w_{i}\delta_{i}$$
+- $`\mathbf{R}`$ contains rules:
 
-- $\mathbf{R}$ contains rules:
-
-  - $\mathbf{R}_{H}(\mathbf{x}) \leq \mathbf{d}_{H}$ that were specified
+  - $`\mathbf{R}_H(\mathbf{x}) \leq \mathbf{d}_H`$ that were specified
     with `validate`/`validator`
 
-  - $\mathbf{R}_{0}(\mathbf{x},{\mathbf{δ}}) \leq \mathbf{d}_{0}$ : soft
-    constraints that try fix the current record of $\mathbf{x}$ to the
-    observed values.
+  - $`\mathbf{R}_0(\mathbf{x}, \mathbf{\delta}) \leq \mathbf{d}_0`$ :
+    soft constraints that try fix the current record of $`\mathbf{x}`$
+    to the observed values.
+
+### From clauses to constraints
+
+A mip solver only knows linear constraints that all must hold. The parts
+are encoded as follows, with $`M = 10^7`$ a large number and binary
+variables that are 0 or 1.
+
+- **Linear**: $`\mathbf{a}^T\mathbf{x} \leq b`$ is used as is. A strict
+  inequality $`\mathbf{a}^T\mathbf{x} < b`$ becomes
+  $`\mathbf{a}^T\mathbf{x} \leq b - \epsilon`$, with
+  $`\epsilon = 0.001`$.
+
+- **Categorical**: each category is a binary variable
+  `<variable>:<category>`. At most one of the categories of a variable
+  can be 1. `A %in% c("a", "b")` is $`A_a + A_b = 1`$.
+
+- **Conditional**: at least one of the clauses must be true. Each linear
+  clause $`j`$ gets a binary variable $`l_j`$ (`<rule>._lin<j>`) that
+  switches it off when it is 1:
+  $`\mathbf{a}^T\mathbf{x} \leq b + M l_j`$. The rule then only contains
+  binary variables: `x <= 0 | y > 0` becomes
+  $`(1 - l_1) + (1 - l_2) \geq 1`$.
+
+- **Observed values**: $`x_i = v_i`$ is a soft constraint, that can be
+  violated with $`\delta_i = 1`$ (`.delta_<variable>`):
+  $`v_i - M \delta_i \leq x_i \leq v_i + M \delta_i`$. Variables with an
+  infinite weight have the hard constraint $`x_i = v_i`$ and missing
+  values have no constraint.
+
+A consequence of $`M`$ is that a value can not change more than
+$`10^7`$. Data with larger values should be rescaled.
 
 ## Enter `inspect_mip`:
 
@@ -144,9 +200,11 @@ just one record in stead of a whole `data.frame`. The result of
 inspected.
 
 ``` r
-rules <- validator( r1 = age >= 18
-                  , r2 = income >= 0
-                  )
+
+rules <- validator(
+  r1 = age >= 18,
+  r2 = income >= 0
+)
 data <- data.frame(age = c(12, 35), income = c(2000, -1000))
 data
 #>   age income
@@ -157,6 +215,7 @@ data
 So we detect two errors in the dataset:
 
 ``` r
+
 summary(confront(data, rules))
 #>   name items passes fails nNA error warning           expression
 #> 1   r1     2      1     1   0 FALSE   FALSE   age - 18 >= -1e-08
@@ -164,6 +223,7 @@ summary(confront(data, rules))
 ```
 
 ``` r
+
 locate_errors(data, rules)$errors
 #>        age income
 #> [1,]  TRUE  FALSE
@@ -173,6 +233,7 @@ locate_errors(data, rules)$errors
 Lets inspect the first record
 
 ``` r
+
 mip <- inspect_mip(data, rules)
 #> Warning: Taking record 1, ignoring rest of the records...
 ```
@@ -181,6 +242,7 @@ The `mip` object contains the mip problem before it is executed. We can
 inspect the lp problem, prior to solving it with `lpSolveApi` with
 
 ``` r
+
 # inspect the lp problem (prior to solving it with lpsolveAPI)
 lp <- mip$to_lp()
 print(lp)
@@ -209,6 +271,7 @@ violated, setting `.delta_age` or `.delta_income` to 1.
 For large problems the lp problem can be written to disk for inspection
 
 ``` r
+
 mip$write_lp("my_problem.lp")
 ```
 
@@ -216,6 +279,7 @@ Once we execute the mip project, the lp solver is executed on the
 problem:
 
 ``` r
+
 res <- mip$execute()
 ```
 
@@ -223,6 +287,7 @@ Extra arguments are passed through to `lpSolveAPI`. The result object
 contains several properties:
 
 ``` r
+
 names(res)
 #> [1] "s"        "solution" "values"   "lp"       "adapt"    "errors"
 ```
@@ -230,6 +295,7 @@ names(res)
 `res$solution` indicates of a solution was found
 
 ``` r
+
 res$solution
 #> [1] TRUE
 ```
@@ -238,6 +304,7 @@ res$solution
 found.
 
 ``` r
+
 res$s
 #> [1] 0
 ```
@@ -245,6 +312,7 @@ res$s
 `res$errors` indicates which fields/values are deemed erroneous:
 
 ``` r
+
 res$errors
 #>    age income 
 #>   TRUE  FALSE
@@ -254,6 +322,7 @@ res$errors
 found by the lpsolver:
 
 ``` r
+
 res$values
 #>           age        income    .delta_age .delta_income 
 #>            18          2000             1             0
@@ -267,6 +336,7 @@ The result object `res` also contains an `lp` object after optimization.
 This object can be further investigated using `lpSolveAPI` functions.
 
 ``` r
+
 # lp problem after solving
 res$lp
 ```
@@ -295,6 +365,7 @@ variable: e.g. if we have a `working` variable, with two categories
 (“job”, “retired”), the mip problem is encoded as follows:
 
 ``` r
+
 rules <- validator( r1 = working %in% c("job","retired")                  )
 data <- data.frame(working="?")
 ```
@@ -304,6 +375,7 @@ data <- data.frame(working="?")
 | ?       |
 
 ``` r
+
 mip <- inspect_mip(data, rules)
 mip$to_lp()
 ```
@@ -323,6 +395,7 @@ be true. The `Kind` row (`SOS`) indicates that these variables share the
 same switch, only one of them can be set.
 
 ``` r
+
 mip$execute()$values
 #>       working:?     working:job working:retired  .delta_working 
 #>               0               1               0               1
@@ -334,6 +407,7 @@ With categorical variables it is also possible to specify `if-then`
 rules. These are encoded as one mip rule:
 
 ``` r
+
 rules <- validator( r1 = if (voted == TRUE) adult == TRUE)
 data <- data.frame(voted = TRUE, adult = FALSE)
 ```
@@ -343,6 +417,7 @@ data <- data.frame(voted = TRUE, adult = FALSE)
 | TRUE  | FALSE |
 
 ``` r
+
 mip <- inspect_mip(data, rules)
 mip$to_lp()
 ```
@@ -359,6 +434,7 @@ mip$to_lp()
       Lower                  0               0               0               0
 
 ``` r
+
 mip$execute()$values
 #>        adult        voted .delta_adult .delta_voted 
 #>            1            1            1            0
@@ -367,6 +443,7 @@ mip$execute()$values
 ### Conditional rule
 
 ``` r
+
 rules <- validator( r1 = if (income > 0) age >= 16)
 data <- data.frame(age = 12, income = 2000)
 ```
@@ -376,6 +453,7 @@ data <- data.frame(age = 12, income = 2000)
 |  12 |   2000 |
 
 ``` r
+
 mip <- inspect_mip(data, rules)
 ```
 
@@ -394,6 +472,7 @@ rules:
 This can be seen with:
 
 ``` r
+
 mip$mip_rules()
 #> [[1]]
 #> r1: r1._lin1 + r1._lin2 <= 1
@@ -414,6 +493,7 @@ mip$mip_rules()
 The resulting lp model is:
 
 ``` r
+
 mip$to_lp()
 ```
 
@@ -433,6 +513,7 @@ mip$to_lp()
       Lower                -Inf            -Inf               0               0               0               0
 
 ``` r
+
 mip$execute()$values
 #>           age        income    .delta_age .delta_income      r1._lin1 
 #>            12             0             0             1             0 
@@ -445,11 +526,13 @@ mip$execute()$values
 This works together with categorical, linear and conditional rules.
 
 ``` r
-rules <- validator( r1 = working %in% c("no_job", "job","retired")
-                  , r2 = if (age < 12) working == "no_job"
-                  , r3 = if (working == "retired") age > 50
-                  , r4 = age >=0
-                  )
+
+rules <- validator(
+  r1 = working %in% c("no_job", "job","retired"),
+  r2 = if (age < 12) working == "no_job",
+  r3 = if (working == "retired") age > 50,
+  r4 = age >=0
+)
 
 data <- data.frame(age = 12, working="retired")
 mip <- inspect_mip(data, rules)
@@ -465,6 +548,7 @@ adds some random remainder to the weights: so the solutions are unique
 and reproducible (using `set.seed`).
 
 ``` r
+
 set.seed(42)
 rules <- validator( r1 = if (voted == TRUE) adult == TRUE)
 data <- data.frame(voted = TRUE, adult = FALSE)
@@ -474,6 +558,7 @@ mip <- inspect_mip(data, rules, weight = c(voted = 3, adult=1))
 `$objective` contains the generated weights:
 
 ``` r
+
 mip$objective
 #> .delta_voted .delta_adult 
 #>     3.457403     1.468538
@@ -483,6 +568,7 @@ These are assigned to the `delta` variables in the objective function of
 the mip.
 
 ``` r
+
 mip$to_lp()
 ```
 

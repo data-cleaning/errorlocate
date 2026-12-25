@@ -15,7 +15,9 @@ setup.
 
 The `MipRules` class contains the following methods:
 
-- `$execute()` solves the mixed integer problem.
+- `$execute(timeout = 60, ...)` solves the mixed integer problem, using
+  at most `timeout` seconds. Other arguments are passed to
+  [`lpSolveAPI::lp.control()`](https://rdrr.io/pkg/lpSolveAPI/man/lp.control.html).
 
 - `$to_lp()` transforms the object into an `lp_solve` problem object.
 

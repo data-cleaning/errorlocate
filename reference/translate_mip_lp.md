@@ -5,7 +5,7 @@ Translate linear rules into an LP problem
 ## Usage
 
 ``` r
-translate_mip_lp(rules, objective = NULL, eps = 0.001, ...)
+translate_mip_lp(rules, objective = NULL, eps = STRICT_EPS, ...)
 ```
 
 ## Arguments

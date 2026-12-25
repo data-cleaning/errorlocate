@@ -1,5 +1,89 @@
 # Changelog
 
+## errorlocate 1.2.0
+
+### Bug fixes: errors that were missed
+
+These bugs accepted invalid records, so results can differ from earlier
+versions.
+
+- Rules with three or more `&` clauses used only two of them, e.g.
+  `if (x > 0) y > 0 & z > 0 & w > 0`.
+
+- Rules with an “or” in the condition, e.g. `if (x > 0 | y > 0) z > 0`,
+  or with an “and” on the left side of an “or”,
+  e.g. `(x > 0 & y > 0) | z > 0`, were not translated correctly.
+
+- Rules with `||` or `&&` were ignored for data with more than one
+  record (since R 4.3).
+
+- When a rule can not be evaluated by `validate`, all records are now
+  checked. Previously such a rule was ignored when selecting the invalid
+  records.
+
+- A record could be reported as solved when all its variables were fixed
+  with `Inf` weights, even if no solution exists.
+
+- A constant in a rule, e.g. `x <= max_x`, was treated as a variable
+  that can have any value.
+
+- A missing column was not reported when a function with the same name
+  exists, e.g. `c` or `t`.
+
+### Other bug fixes
+
+- `timeout` (default 60 seconds) is now the total time for a record.
+  Previously a record without a solution was tried again with a new time
+  limit.
+
+- `$duration` is always in seconds, it was in minutes for records that
+  took more than 60 seconds.
+
+- [`set.seed()`](https://rdrr.io/r/base/Random.html) now gives the same
+  result for sequential and parallel processing.
+
+- [`add_noise()`](../reference/add_noise.md) could make a solution with
+  a higher weight the best one, when weights are not whole numbers. It
+  also failed for weights that are all `Inf`, and added no noise when a
+  weight was zero.
+
+- `NA` in a named `weight` vector now fixes a variable, as documented in
+  [`expand_weights()`](../reference/expand_weights.md). It was changed
+  into 1.
+
+- [`replace_errors()`](../reference/replace_errors.md) used `ref` as
+  `weight`.
+
+- Variable names that contain `_delta_` gave an error.
+
+- [`in_range()`](https://rdrr.io/pkg/validate/man/in_range.html) within
+  a conditional rule is now supported.
+
+- [`as.data.frame()`](https://rdrr.io/pkg/validate/man/as.data.frame.html)
+  on an `errorlocation` ignored `row.names`.
+
+- [`as.character()`](https://rdrr.io/r/base/character.html) on a mip
+  rule removed digits from coefficients, e.g. `1.1*y` became `1.y`.
+
+- A localizer made with
+  [`fh_localizer()`](../reference/FHLocalizer-class.md) was changed by
+  `$locate()` when a rule contains a constant, which affected its later
+  use.
+
+### Changes
+
+- `ref` and `value = "suggestion"` now give an error. They were
+  accepted, but did not work. As a consequence weights must be named in
+  [`replace_errors()`](../reference/replace_errors.md): use
+  `replace_errors(data, rules, weight = w)`.
+
+- `inspect_mip()$execute()` has a default time limit of 60 seconds.
+
+- On a cluster, a slow record no longer holds up other records.
+
+- The translation of rules into a mixed integer problem is described in
+  [`vignette("inspect_mip")`](../articles/inspect_mip.md).
+
 ## errorlocate 1.1.1
 
 CRAN release: 2023-09-30

@@ -57,4 +57,7 @@ Useful links:
 
 Authors:
 
+- Edwin de Jonge <edwindjonge@gmail.com>
+  ([ORCID](https://orcid.org/0000-0002-6580-4718))
+
 - Mark van der Loo <mark.vanderloo@gmail.com>

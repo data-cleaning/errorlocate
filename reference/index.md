@@ -26,6 +26,6 @@
 - [`is_linear()`](is_linear.md) : Check which rules are linear rules.
 - [`locate_errors()`](locate_errors.md) : Find errors in data
 - [`replace_errors()`](replace_errors.md) : Replace erroneous fields
-  with NA or a suggested value
+  with NA
 - [`translate_mip_lp()`](translate_mip_lp.md) : Translate linear rules
   into an LP problem

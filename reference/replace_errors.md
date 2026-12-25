@@ -1,8 +1,7 @@
-# Replace erroneous fields with NA or a suggested value
+# Replace erroneous fields with NA
 
 Find erroneous fields using [`locate_errors()`](locate_errors.md) and
-replace these fields automatically with NA or a suggestion that is
-provided by the error detection algorithm.
+replace these fields automatically with NA.
 
 ## Usage
 
@@ -66,12 +65,12 @@ replace_errors(
 
 - ref:
 
-  optional reference data set
+  not supported (yet), gives an error when it is used.
 
 - ...:
 
   these parameters are handed over to
-  [`locate_errors()`](locate_errors.md)
+  [`locate_errors()`](locate_errors.md), e.g. `weight` or `timeout`
 
 - cl:
 
@@ -83,7 +82,8 @@ replace_errors(
 
 - value:
 
-  `NA`
+  `"NA"`: errors are replaced with `NA`. `"suggestion"` is not supported
+  (yet).
 
 ## Value
 
@@ -105,9 +105,7 @@ For more control over error localization see
 
 ## Note
 
-In general it is better to replace the erroneous fields with `NA` and
-apply a proper imputation method. Suggested values from the error
-localization method may introduce an undesired bias.
+The `NA` values can be filled in with a proper imputation method.
 
 ## See also
 
@@ -121,10 +119,11 @@ Other error finding: [`errorlocation-class`](errorlocation.md),
 ## Examples
 
 ``` r
-rules <- validator( profit + cost == turnover
-              , cost - 0.6*turnover >= 0
-              , cost>= 0
-              , turnover >= 0
+rules <- validator(
+  profit + cost == turnover,
+  cost - 0.6*turnover >= 0,
+  cost>= 0,
+  turnover >= 0
 )
 data <- data.frame(profit=755, cost=125, turnover=200)
 
@@ -136,7 +135,7 @@ data_no_error
 #> 1     NA  125      200
 
 errors_removed(data_no_error)
-#> call:  locate_errors(data, x, ref, ..., cl = cl, Ncpus = Ncpus) 
+#> call:  locate_errors(data, x, ..., cl = cl, Ncpus = Ncpus) 
 #> located  1  error(s).
 #> located  0  missing value(s).
 #> Use 'summary', 'values', '$errors' or '$weight', to explore and retrieve the errors.

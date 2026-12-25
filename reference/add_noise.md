@@ -35,8 +35,12 @@ add_noise(x, max_delta = NULL, ...)
 
 ## Details
 
-When no `max_delta` is supplied, add_noise will use the minimum
-difference larger than zero divided by the `length(x)`.
+When no `max_delta` is supplied, the noise is so small that it only
+decides between solutions of equal weight: a solution with a lower total
+weight stays the best one. For this `add_noise` determines the largest
+number of which all weights are a multiple (e.g. 1 for the weights 1, 2
+and 3 and 0.1 for 2 and 4.9) and divides it by `length(x)`. `Inf` and
+`NA` weights are not changed.
 
 ## Examples
 

@@ -64,6 +64,7 @@ Post hoc:
 - `replace_errors` for replacing faulty values with `NA`
 
 ``` r
+
 library(validate)
 library(errorlocate)
 ```
@@ -73,12 +74,14 @@ Let’s start with a simple example:
 We have a rule that age cannot be negative:
 
 ``` r
+
 rules <- validator(age > 0)
 ```
 
 And we have the following data set
 
 ``` r
+
 "age, income
  -10,    0  
   15, 2000
@@ -95,6 +98,7 @@ d <- read.csv(textConnection(csv), strip.white = TRUE)
     #> 4  NA   1000
 
 ``` r
+
 le <- locate_errors(d, rules)
 summary(le)
 #> Variable:
@@ -111,6 +115,7 @@ summary(le)
 The complete error listing can be found with:
 
 ``` r
+
 le$errors
 #>        age income
 #> [1,]  TRUE  FALSE
@@ -124,9 +129,11 @@ Which says that record 1 has a faulty value for age.
 Suppose we expand our rules
 
 ``` r
-rules <- validator( r1 = age > 0
-                  , r2 = if (income > 0) age > 16
-                  )
+
+rules <- validator(
+  r1 = age > 0,
+  r2 = if (income > 0) age > 16
+)
 ```
 
 With
@@ -134,6 +141,7 @@ With
 we can see that rule `r2` is violated (record 2).
 
 ``` r
+
 d |> 
   confront(rules) |> 
   summary()
@@ -145,6 +153,7 @@ d |>
 What errors will be found by `locate_errors`?
 
 ``` r
+
 set.seed(1)
 le <- locate_errors(d, rules)
 le$errors
@@ -164,6 +173,7 @@ With `replace_errors` we can remove the errors (which still need to be
 imputed).
 
 ``` r
+
 d_fixed <- replace_errors(d, le)
 d_fixed |> confront(rules) |>summary()
 #>   name items passes fails nNA error warning               expression
@@ -174,6 +184,7 @@ d_fixed |> confront(rules) |>summary()
 In which `replace_errors` set all faulty values to `NA`.
 
 ``` r
+
 d_fixed
 #>   age income
 #> 1  NA      0
@@ -191,6 +202,7 @@ population register, we can give it more weight so it chooses income
 when it has to decide between the two (record 2):
 
 ``` r
+
 set.seed(1) # good practice, see later in this document
 weight <- c(age = 2, income = 1) 
 le <- locate_errors(d, rules, weight)
@@ -230,6 +242,8 @@ does this by adding internally a small amount of random noise to the
 weights. To make sure that the results are reproducible, it is good
 practice to use `set.seed` before calling `locate_errors`.
 
+The result does not depend on the number of processors that is used.
+
 Note that using `set.seed` only makes the exact indentical input
 reproducible. Whenever the input `data.frame` have a different order,
 different number of rows or columns, the generated noise for the weights
@@ -250,11 +264,12 @@ indicates the time spent to find a solution for each record. This can be
 restricted using the argument `timeout` (s).
 
 ``` r
+
 # restrict time per record to max 30 seconds
 le <- locate_errors(d, rules, timeout=30)
 # duration is in seconds.
 le$duration
-#> [1] 0.002209425 0.001657248 0.000000000 0.001429081
+#> [1] 0.001960993 0.001502037 0.000000000 0.001343250
 ```
 
 Loo, Mark van der, and Edwin de Jonge. 2018. *Statistical Data Cleaning
