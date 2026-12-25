@@ -1,7 +1,7 @@
-# Replace erroneous fields with NA
+# Replace errors with NA
 
-Find erroneous fields using [`locate_errors()`](locate_errors.md) and
-replace these fields automatically with NA.
+`replace_errors()` returns a copy of your data in which the errors are
+replaced with `NA`. All other values stay the same.
 
 ## Usage
 
@@ -54,97 +54,104 @@ replace_errors(
 
 - data:
 
-  data to be checked
+  `data.frame` with the data to be checked.
 
 - x:
 
-  [`validate::validator()`](https://rdrr.io/pkg/validate/man/validator.html)
-  or `errorlocation` object. If an `errorlocation` is already available
-  (through [`locate_errors()`](locate_errors.md)) this is more
-  efficient.
+  rules made with
+  [`validate::validator()`](https://rdrr.io/pkg/validate/man/validator.html),
+  or the result of [`locate_errors()`](locate_errors.md).
 
 - ref:
 
-  not supported (yet), gives an error when it is used.
+  not supported yet: gives an error when it is used.
 
 - ...:
 
-  these parameters are handed over to
-  [`locate_errors()`](locate_errors.md), e.g. `weight` or `timeout`
+  passed on to [`locate_errors()`](locate_errors.md), e.g. `weight`,
+  `timeout` or `solver`. Not used when `x` is the result of
+  [`locate_errors()`](locate_errors.md).
 
 - cl:
 
-  optional cluster for parallel execution (see details)
+  optional, a cluster or a number of processes, see
+  [`locate_errors()`](locate_errors.md).
 
 - Ncpus:
 
-  number of nodes to use. (see details)
+  number of processors to use, see
+  [`locate_errors()`](locate_errors.md).
 
 - value:
 
-  `"NA"`: errors are replaced with `NA`. `"suggestion"` is not supported
-  (yet).
+  only `"NA"` can be used: errors are replaced with `NA`. `"suggestion"`
+  is not supported yet.
 
 ## Value
 
-`data` with erroneous values removed.
+`data` in which the errors are replaced with `NA`.
 
-## Details
+## Two ways to use it
 
-Note that you can also use the result of
-[`locate_errors()`](locate_errors.md) with `replace_errors`. When the
-procedure takes a long time and `locate_errors` was called previously
-this is the preferred way, because otherwise `locate_errors` will be
-executed again. The errors that were removed from the `data.frame` can
-be retrieved with the function [`errors_removed()`](errors_removed.md).
-For more control over error localization see
-[`locate_errors()`](locate_errors.md).
+1.  `replace_errors(data, rules)` finds the errors and removes them in
+    one step.
 
-`replace_errors` has the same parallelization options as
-[`locate_errors()`](locate_errors.md) (see there).
+2.  `replace_errors(data, le)` removes the errors that you found earlier
+    with `le <- locate_errors(data, rules)`.
 
-## Note
+The second way lets you look at the errors before you remove them. It is
+also faster if you already have the result, because finding the errors
+is the slow part.
 
-The `NA` values can be filled in with a proper imputation method.
+## What was removed?
+
+Use [`errors_removed()`](errors_removed.md) on the result to see which
+values were removed.
+
+If no solution was found for a record, *all* variables used in the rules
+can be marked as an error, and these are replaced too. You will get a
+warning. In that case use the second way and look at `le$outcome` first.
+
+## What to do next
+
+The new `NA` values can be filled in (imputed), for example with the
+packages `deductive` and `simputation`. When you impute, take your rules
+into account, or check the data again afterwards with
+[`validate::confront()`](https://rdrr.io/pkg/validate/man/confront.html).
+An imputed value can also break a rule.
 
 ## See also
 
-[`errorlocation-class()`](errorlocation.md)
+[`errorlocation-class()`](errorlocation.md) for the description of the
+errors.
 
 Other error finding: [`errorlocation-class`](errorlocation.md),
 [`errors_removed()`](errors_removed.md),
 [`expand_weights()`](expand_weights.md),
-[`locate_errors()`](locate_errors.md)
+[`locate_errors()`](locate_errors.md),
+[`solver_lpsolve()`](solver_lpsolve.md)
 
 ## Examples
 
 ``` r
 rules <- validator(
   profit + cost == turnover,
-  cost - 0.6*turnover >= 0,
-  cost>= 0,
+  cost >= 0.6 * turnover,
   turnover >= 0
 )
-data <- data.frame(profit=755, cost=125, turnover=200)
+data <- data.frame(profit = 755, cost = 125, turnover = 200)
 
-data_no_error <- replace_errors(data,rules)
-
-# faulty data was replaced with NA
-data_no_error
+# Find and remove the errors in one step: `profit` becomes NA
+replace_errors(data, rules)
 #>   profit cost turnover
 #> 1     NA  125      200
 
-errors_removed(data_no_error)
-#> call:  locate_errors(data, x, ..., cl = cl, Ncpus = Ncpus) 
-#> located  1  error(s).
-#> located  0  missing value(s).
-#> Use 'summary', 'values', '$errors' or '$weight', to explore and retrieve the errors.
-
-# a bit more control, you can supply the result of locate_errors
-# to replace_errors, which is a good thing, otherwise replace_errors will call
-# locate_errors internally.
-error_locations <- locate_errors(data, rules)
-replace_errors(data, error_locations)
+# Or in two steps, so you can look at the errors before you remove them
+le <- locate_errors(data, rules)
+le$errors
+#>      profit  cost turnover
+#> [1,]   TRUE FALSE    FALSE
+replace_errors(data, le)
 #>   profit cost turnover
 #> 1     NA  125      200
 ```

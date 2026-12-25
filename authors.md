@@ -13,13 +13,13 @@ Source:
 [`DESCRIPTION`](https://github.com/data-cleaning/errorlocate/blob/master/DESCRIPTION)
 
 de Jonge E, van der Loo M (2026). *errorlocate: Locate Errors with
-Validation Rules*. R package version 1.2.0,
+Validation Rules*. R package version 1.3.0,
 <https://github.com/data-cleaning/errorlocate>.
 
     @Manual{,
       title = {errorlocate: Locate Errors with Validation Rules},
       author = {Edwin {de Jonge} and Mark {van der Loo}},
       year = {2026},
-      note = {R package version 1.2.0},
+      note = {R package version 1.3.0},
       url = {https://github.com/data-cleaning/errorlocate},
     }

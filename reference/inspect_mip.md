@@ -1,45 +1,85 @@
-# Inspect the MIP problem formulation
+# Look inside the problem for one record
 
-Utility function to inspect the MIP problem for one record.
-`inspect_mip` can be used as a drop-in replacement for
-[`locate_errors()`](locate_errors.md), but it only uses the first record
-when multiple rows are supplied.
+`inspect_mip()` shows how your rules and one record are translated into
+the problem that is given to the solver. It is meant for advanced users
+who want to find out why a result is not what they expected, or why a
+record takes much time.
 
 ## Usage
 
 ``` r
-inspect_mip(data, x, weight, ...)
+inspect_mip(data, x, weight, ..., solver = "lpsolve")
 ```
 
 ## Arguments
 
 - data:
 
-  data to be checked
+  `data.frame` or `list` with the record to inspect.
 
 - x:
 
-  validation rules or errorlocalizer object to be used for finding
-  possible errors.
+  rules made with
+  [`validate::validator()`](https://rdrr.io/pkg/validate/man/validator.html).
+  Linear, categorical and conditional rules can be used, see
+  [`is_linear()`](is_linear.md) for an explanation. Advanced: an
+  `ErrorLocalizer` object.
 
 - weight:
 
-  `numeric` optional weight specification to be used in the error
-  localization (see [`expand_weights()`](expand_weights.md)).
+  optional, a `numeric` with the weight of each variable, e.g.
+  `c(age = 2)`.
 
 - ...:
 
-  optional parameters that are passed to
-  [`lpSolveAPI::lp.control()`](https://rdrr.io/pkg/lpSolveAPI/man/lp.control.html)
-  (see details)
+  advanced: `n` is the number of points used to approximate a logarithm,
+  default 10.
+
+- solver:
+
+  the solver to use: `"lpsolve"` (default), `"highs"`, or a solver with
+  options, see [`solver_lpsolve()`](solver_lpsolve.md). For most data
+  the default is fine.
+
+## Value
+
+a [MipRules](MipRules-class.md) object.
 
 ## Details
 
-This is useful for debugging how one record is translated into a mixed
-integer problem, including the generated rules, objective, and LP
-representation. See
-[`vignette("inspect_mip")`](../articles/inspect_mip.md) for more
-details.
+Use it in the same way as [`locate_errors()`](locate_errors.md): replace
+the name of the function, and supply the record that you want to
+inspect, e.g. `inspect_mip(data[5, ], rules)`. If `data` has more than
+one record, only the first is used and you get a warning.
+
+## What is a MIP?
+
+MIP stands for mixed integer problem: find the values with the lowest
+cost that satisfy a list of (in)equalities, in which some variables can
+only be 0 or 1. In `errorlocate` each variable, e.g. `x`, has a
+companion `.delta_x`. It is 1 if `x` is wrong and 0 if it is correct.
+The cost is the total weight of the variables that are wrong.
+
+## What can you do with the result?
+
+With `mip <- inspect_mip(data, rules)`:
+
+- `print(mip)` shows the problem.
+
+- `mip$mip_rules()` gives the (in)equalities, made from the rules and
+  the values.
+
+- `mip$objective` gives the weights, including a little noise (see
+  [`add_noise()`](add_noise.md)).
+
+- `mip$execute()` solves the problem. In the result `$errors` tells
+  which variables are wrong, `$outcome` how the search ended, and
+  `$values` is an example of values that satisfy the rules.
+
+- `mip$is_infeasible()` is `TRUE` if there is no solution.
+
+[`vignette("inspect_mip", package = "errorlocate")`](../articles/inspect_mip.md)
+explains step by step how rules are translated.
 
 ## See also
 
@@ -49,10 +89,11 @@ Other Mixed Integer Problem: [`MipRules-class`](MipRules-class.md)
 
 ``` r
 rules <- validator(x > 1)
-data <- list(x = 0)
-weight <- c(x = 1)
+data <- data.frame(x = 0) # breaks the rule
 
 mip <- inspect_mip(data, rules)
+
+# The problem that is given to the solver
 print(mip)
 #> Mip rules object:
 #>    methods: '$to_lp()', '$execute', '$set_values()'
@@ -62,7 +103,7 @@ print(mip)
 #> 
 #> Model name: errorlocate
 #>                        x        .delta_x            
-#> Minimize               0  1.677570635452            
+#> Minimize               0  1.456614735304            
 #> V1                    -1               0  <=  -1.001
 #> x_ub                   1          -1e+07  <=       0
 #> x_lb                  -1          -1e+07  <=       0
@@ -71,56 +112,8 @@ print(mip)
 #> Upper                Inf               1            
 #> Lower               -Inf               0            
 
-# inspect the LP problem (prior to solving it with lpSolveAPI)
-lp <- mip$to_lp()
-print(lp)
-#> Model name: errorlocate
-#>                        x        .delta_x            
-#> Minimize               0  1.677570635452            
-#> V1                    -1               0  <=  -1.001
-#> x_ub                   1          -1e+07  <=       0
-#> x_lb                  -1          -1e+07  <=       0
-#> Kind                 Std             Std            
-#> Type                Real             Int            
-#> Upper                Inf               1            
-#> Lower               -Inf               0            
-
-# for large problems write the LP problem to disk for inspection
-# lpSolveAPI::write.lp(lp, "my_problem.lp")
-
-# solve the MIP system / find a solution
-res <- mip$execute()
-names(res)
-#> [1] "s"        "solution" "values"   "lp"       "adapt"    "errors"  
-
-# lpSolveAPI status of finding a solution
-res$s
-#> [1] 0
-
-# LP problem after solving (often simplified version of first LP)
-res$lp
-#> Model name: errorlocate
-#>                        x        .delta_x       
-#> Minimize               0  1.677570635452       
-#> x_ub                   1          -1e+07  <=  0
-#> Kind                 Std             Std       
-#> Type                Real             Int       
-#> Upper                Inf               1       
-#> Lower              1.001               0       
-
-# records that are deemed "faulty"
-res$errors
-#>    x 
-#> TRUE 
-
-# values of variables used in the MIP formulation. Also contains a valid solution
-# for "faulty" variables
-res$values
-#>        x .delta_x 
-#>    1.001    1.000 
-
-# see the derived MIP rules and objective function, used in the construction of
-# the LP problem
+# The rules and the values as (in)equalities. "V1" is the rule, "x_ub" and "x_lb" say that `x` is 0,
+# unless `.delta_x` is 1
 mip$mip_rules()
 #> [[1]]
 #> V1: -x < -1
@@ -128,7 +121,29 @@ mip$mip_rules()
 #> x_ub: x - 1e+07*.delta_x <= 0
 #> [[3]]
 #> x_lb: -x - 1e+07*.delta_x <= 0
+
+# The weights, including a little noise
 mip$objective
 #> .delta_x 
-#> 1.677571 
+#> 1.456615 
+
+# Solve the problem
+result <- mip$execute()
+
+# `x` is wrong
+result$errors
+#>    x 
+#> TRUE 
+result$outcome
+#> [1] "optimal"
+
+# Values that satisfy the rules: this is an example, not a good imputation
+result$values
+#>        x .delta_x 
+#>    1.001    1.000 
+
+# For a large problem it is easier to write it to a file
+if (FALSE) { # \dontrun{
+mip$write_lp("my_problem.lp")
+} # }
 ```

@@ -36,14 +36,6 @@ invalidation.
 install.packages("errorlocate")
 ```
 
-Beta versions can be installed with `drat`:
-
-``` r
-
-drat::addRepo("data-cleaning")
-install.packages("errorlocate")
-```
-
 The latest development version of `errorlocate` can be installed from
 github with `devtools`:
 
@@ -77,7 +69,7 @@ print(data_no_error)
 er <- errors_removed(data_no_error)
 
 print(er)
-#> call:  locate_errors(data, x, ref, ..., cl = cl, Ncpus = Ncpus) 
+#> call:  locate_errors(data, x, ..., cl = cl, Ncpus = Ncpus) 
 #> located  1  error(s).
 #> located  0  missing value(s).
 #> Use 'summary', 'values', '$errors' or '$weight', to explore and retrieve the errors.

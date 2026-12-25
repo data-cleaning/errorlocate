@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -20,6 +20,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+    <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -51,84 +52,84 @@
           <code><a href="ErrorLocalizer-class.html">ErrorLocalizer-class</a></code>
 
         </dt>
-        <dd>Base class for class locate errors based on rules and data</dd>
+        <dd>Base class to add your own method</dd>
 
         <dt>
 
           <code><a href="FHLocalizer-class.html">FHLocalizer-class</a></code> <code><a href="FHLocalizer-class.html">fh_localizer</a></code>
 
         </dt>
-        <dd>Fellegi-Holt Errorlocalizer</dd>
+        <dd>Find errors with the method of Fellegi and Holt</dd>
 
         <dt>
 
           <code><a href="MipRules-class.html">MipRules-class</a></code> <code><a href="MipRules-class.html">miprules</a></code>
 
         </dt>
-        <dd>Create a mip object from a validator object</dd>
+        <dd>Rules as a mixed integer problem</dd>
 
         <dt>
 
           <code><a href="add_noise.html">add_noise()</a></code>
 
         </dt>
-        <dd>Add (a small amount of) noise</dd>
+        <dd>Add a little noise to weights</dd>
 
         <dt>
 
           <code><a href="errorlocate-package.html">errorlocate</a></code> <code><a href="errorlocate-package.html">errorlocate-package</a></code>
 
         </dt>
-        <dd>Find errors in data given a set of validation rules.</dd>
+        <dd>Find errors in data given a set of validation rules</dd>
 
         <dt>
 
           <code><a href="errorlocation.html">errorlocation-class</a></code> <code><a href="errorlocation.html">create_errorlocation</a></code>
 
         </dt>
-        <dd>Error location object</dd>
+        <dd>The result of locating errors</dd>
 
         <dt>
 
           <code><a href="errors_removed.html">errors_removed()</a></code>
 
         </dt>
-        <dd>Get location of removed errors from a 'cleaned' data set</dd>
+        <dd>See which errors were removed</dd>
 
         <dt>
 
           <code><a href="expand_weights.html">expand_weights()</a></code>
 
         </dt>
-        <dd>Create a weight matrix</dd>
+        <dd>Tell which variables you trust</dd>
 
         <dt>
 
           <code><a href="inspect_mip.html">inspect_mip()</a></code>
 
         </dt>
-        <dd>Inspect the MIP problem formulation</dd>
+        <dd>Look inside the problem for one record</dd>
 
         <dt>
 
           <code><a href="is_categorical.html">is_categorical()</a></code>
 
         </dt>
-        <dd>Check if rules are categorical</dd>
+        <dd>Which rules are categorical?</dd>
 
         <dt>
 
           <code><a href="is_conditional.html">is_conditional()</a></code>
 
         </dt>
-        <dd>Check if rules are conditional rules</dd>
+        <dd>Which rules are conditional?</dd>
 
         <dt>
 
           <code><a href="is_linear.html">is_linear()</a></code>
 
         </dt>
-        <dd>Check which rules are linear rules.</dd>
+        <dd>Which rules are linear?</dd>
 
         <dt>
 
@@ -142,14 +143,14 @@
           <code><a href="replace_errors.html">replace_errors()</a></code>
 
         </dt>
-        <dd>Replace erroneous fields with NA</dd>
+        <dd>Replace errors with NA</dd>
 
         <dt>
 
-          <code><a href="translate_mip_lp.html">translate_mip_lp()</a></code>
+          <code><a href="solver_lpsolve.html">solver_lpsolve()</a></code> <code><a href="solver_lpsolve.html">solver_highs()</a></code>
 
         </dt>
-        <dd>Translate linear rules into an LP problem</dd>
+        <dd>Choose and tune a solver</dd>
       </dl></div>
   </main></div>
 

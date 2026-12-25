@@ -1,6 +1,6 @@
-# Translate linear rules into an LP problem
+# Translate mip rules into an lpSolve problem
 
-Translate linear rules into an LP problem
+Translate mip rules into an lpSolve problem
 
 ## Usage
 
@@ -12,18 +12,22 @@ translate_mip_lp(rules, objective = NULL, eps = STRICT_EPS, ...)
 
 - rules:
 
-  MIP rules
+  `list` of [`mip_rule()`](mip_rule.md) objects.
 
 - objective:
 
-  function
+  named `numeric` with the weights of the `.delta_` variables, these are
+  minimized.
 
 - eps:
 
-  accuracy for equality/inequality
+  a mixed integer problem has no strict inequalities: `x < b` is solved
+  as `x <= b - eps`.
 
 - ...:
 
-  additional
-  [`lpSolveAPI::lp.control()`](https://rdrr.io/pkg/lpSolveAPI/man/lp.control.html)
-  parameters that are set for the MIP problem
+  options for lpSolve, see [`solver_lpsolve()`](solver_lpsolve.md).
+
+## Value
+
+an `lpSolveAPI` object.

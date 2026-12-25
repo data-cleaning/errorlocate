@@ -1,6 +1,6 @@
-# get categorical rules as mip_rules
+# Translate categorical rules into mip rules
 
-get categorical rules as mip_rules
+Rules that are not categorical are skipped.
 
 ## Usage
 
@@ -12,7 +12,7 @@ cat_as_mip_rules(x, ...)
 
 - x:
 
-  expressionset object
+  validator object
 
 - ...:
 
@@ -20,4 +20,4 @@ cat_as_mip_rules(x, ...)
 
 ## Value
 
-list of mip_rule
+`list` of [`mip_rule()`](mip_rule.md) objects.

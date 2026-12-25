@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -20,6 +20,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+    <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -37,6 +38,19 @@
       <small>Source: <a href="https://github.com/data-cleaning/errorlocate/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.3.0" id="errorlocate-130">errorlocate 1.3.0<a class="anchor" aria-label="anchor" href="#errorlocate-130"></a></h2>
+<ul><li><p>A second solver: <code>locate_errors(data, rules, solver = "highs")</code> uses HiGHS (package <code>highs</code>, optional). It is a good choice for large problems, for which <code>lpSolveAPI</code> reaches the time limit. <code>lpSolveAPI</code> is still the default and is faster for small problems.</p></li>
+<li><p><code><a href="../reference/solver_lpsolve.html">solver_lpsolve()</a></code> and <code><a href="../reference/solver_lpsolve.html">solver_highs()</a></code> set the options of a solver, e.g. <code>solver = solver_highs(mip_rel_gap = 0.05)</code>.</p></li>
+<li><p>Setting lpSolve options directly in <code><a href="../reference/locate_errors.html">locate_errors()</a></code>, e.g. <code>presolve = "none"</code>, still works but is deprecated. Use <code>solver = solver_lpsolve(presolve = "none")</code>.</p></li>
+<li><p><code>errorlocation</code> has a new field <code>$outcome</code>, which has the same meaning for all solvers. It shows for which records the solution may not be the best one (<code>"feasible"</code>), e.g. because of the time limit.</p></li>
+<li><p>Each solution is checked against the constraints of the mixed integer problem. A solution that is wrong because of the tolerance of the solver is no longer accepted.</p></li>
+<li><p>Better default tolerances for lpSolve: <code>epsint = 1e-11</code> and <code>epspivot = 1e-9</code> (both were <code>1e-15</code>). With the old values lpSolve sometimes reported a solution as the best one, while it contained one or two errors too many. In a test with 2910 generated records this happened in 104 records, with the new values in none. So <code><a href="../reference/locate_errors.html">locate_errors()</a></code> can find fewer errors than before. The old values can be set with <code>solver = solver_lpsolve(epsint = 1e-15, epspivot = 1e-15)</code>.</p></li>
+<li><p>Rules with <code>log2</code> (experimental, see <code><a href="../reference/is_linear.html">?is_linear</a></code>) were approximated with the wrong function, so errors were missed.</p></li>
+<li><p><code><a href="../reference/locate_errors.html">locate_errors()</a></code> and <code><a href="../reference/inspect_mip.html">inspect_mip()</a></code> give a clear error when none of the rules can be used. Previously they stopped with an internal error.</p></li>
+<li><p>New vignette <code><a href="../articles/solvers.html">vignette("solvers", package = "errorlocate")</a></code> compares both solvers on use, speed and quality of the solution.</p></li>
+<li><p>The documentation is rewritten for new users: it explains the terms that are used, how errors are chosen, how to read the result and what to do when no solution is found. The examples are explained step by step.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.2.0" id="errorlocate-120">errorlocate 1.2.0<a class="anchor" aria-label="anchor" href="#errorlocate-120"></a></h2>
 <div class="section level3">

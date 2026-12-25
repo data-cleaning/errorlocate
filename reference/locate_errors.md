@@ -1,9 +1,9 @@
 # Find errors in data
 
-Locate fields in a data.frame that are likely erroneous under a set of
-validation rules. The method returns an
-[`errorlocation-class()`](errorlocation.md) object, computed with
-localizer `x`.
+`locate_errors()` checks each record (row) of your data with a set of
+rules. If a record breaks a rule, it searches for the values that are
+most likely wrong. Your data is not changed: use
+[`replace_errors()`](replace_errors.md) to remove the errors.
 
 ## Usage
 
@@ -14,7 +14,8 @@ locate_errors(
   ...,
   cl = NULL,
   Ncpus = getOption("Ncpus", 1),
-  timeout = 60
+  timeout = 60,
+  solver = "lpsolve"
 )
 
 # S4 method for class 'data.frame,validator'
@@ -26,7 +27,8 @@ locate_errors(
   ...,
   cl = NULL,
   Ncpus = getOption("Ncpus", 1),
-  timeout = 60
+  timeout = 60,
+  solver = "lpsolve"
 )
 
 # S4 method for class 'data.frame,ErrorLocalizer'
@@ -38,7 +40,8 @@ locate_errors(
   ...,
   cl = NULL,
   Ncpus = getOption("Ncpus", 1),
-  timeout = 60
+  timeout = 60,
+  solver = "lpsolve"
 )
 ```
 
@@ -46,112 +49,173 @@ locate_errors(
 
 - data:
 
-  data to be checked
+  `data.frame` with the data to be checked.
 
 - x:
 
-  validation rules or errorlocalizer object to be used for finding
-  possible errors.
+  rules made with
+  [`validate::validator()`](https://rdrr.io/pkg/validate/man/validator.html).
+  Linear, categorical and conditional rules can be used, see
+  [`is_linear()`](is_linear.md) for an explanation. Advanced: an
+  `ErrorLocalizer` object.
 
 - ...:
 
-  optional parameters that are passed to
-  [`lpSolveAPI::lp.control()`](https://rdrr.io/pkg/lpSolveAPI/man/lp.control.html)
-  (see details)
+  advanced settings: `add_noise = FALSE` switches off the random choice
+  between equally good solutions. Setting lpSolve options here is
+  deprecated, use `solver = solver_lpsolve(...)`.
 
 - cl:
 
-  optional parallel / cluster.
+  optional, a cluster or a number of processes. See section "When it
+  takes too long".
 
 - Ncpus:
 
-  number of nodes to use. See details
+  number of processors to use. The default is `getOption("Ncpus", 1)`:
+  1, unless you have changed this option. It is ignored when `cl` is
+  given.
 
 - timeout:
 
-  maximum number of seconds that is spent on a record, default 60. If
-  time runs out the best solution so far is used; when there is none,
-  `$solution` is `FALSE` for that record. lpSolve checks the time only
-  now and then, so it can take slightly longer. Use `Inf` for no limit.
+  maximum number of seconds for one record, default 60. Use `Inf` for no
+  limit. lpSolve checks the time only now and then, so it can take
+  slightly longer.
+
+- solver:
+
+  the solver to use: `"lpsolve"` (default), `"highs"`, or a solver with
+  options, see [`solver_lpsolve()`](solver_lpsolve.md). For most data
+  the default is fine.
 
 - weight:
 
-  `numeric` optional weight specification to be used in the error
-  localization (see [`expand_weights()`](expand_weights.md)).
+  optional, how much you trust each variable, e.g.
+  `c(age = 2, income = 1)`. See section "Weights" and
+  [`expand_weights()`](expand_weights.md).
 
 - ref:
 
-  not supported (yet), gives an error when it is used.
+  not supported yet: gives an error when it is used.
 
 ## Value
 
-[`errorlocation-class()`](errorlocation.md) object describing the errors
-found.
+an [`errorlocation-class()`](errorlocation.md) object that describes the
+errors.
 
-## Details
+## How are the errors chosen?
 
-Use [`replace_errors()`](replace_errors.md) to remove flagged fields,
-typically by setting them to `NA`. Use
-[`base::set.seed()`](https://rdrr.io/r/base/Random.html) beforehand to
-make calls reproducible.
+For each invalid record `locate_errors()` searches for the smallest set
+of values that has to change to satisfy all rules. If you supply
+weights, it searches for the set with the lowest total weight.
 
-Use an `Inf` `weight` specification to fix variables that should not be
-changed. See [`expand_weights()`](expand_weights.md) for more details.
+An error is therefore a *suggestion*: the most likely explanation given
+your rules and weights. More and better rules give better suggestions.
+Variables that are not used in any rule are never marked as an error.
 
-`locate_errors` uses `lpSolveAPI` to formulate and solve a mixed integer
-problem. See the vignettes for details. The solver has many options, see
-[`lpSolveAPI::lp.control.options()`](https://rdrr.io/pkg/lpSolveAPI/man/lp.control.options.html).
-Noteworthy options include:
+## Reading the result
 
-- `break.at.value`: set this to `minimum weight + 1` to improve speed.
+The result is an [`errorlocation-class()`](errorlocation.md) object, say
+`le`:
 
-- `presolve`: default in `errorlocate` is `"rows"`. Set to `"none"` when
-  you have solutions where all variables are deemed wrong.
+- `summary(le)` counts the errors per variable and per record.
 
-`locate_errors` can run on multiple cores using package `parallel`.
+- `le$errors` has a row for each record and a column for each variable.
+  `TRUE` is an error, `FALSE` is no error and `NA` means that the value
+  was already missing.
 
-- The easiest option is setting `Ncpus` to the number of desired cores.
+- `le$outcome` tells how the search ended for each record. Check this
+  when you get a warning: if no solution was found, *all* variables used
+  in the rules can be marked as an error.
 
-- Alternatively one can create a cluster object
-  ([`parallel::makeCluster()`](https://rdrr.io/r/parallel/makeCluster.html))
-  and use `cl` to pass the cluster object.
+## Which variables do you trust?
 
-- Or set `cl` to an integer which results in
-  [`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html),
-  which only works on non-Windows systems.
+By default all variables are equally likely to be wrong. With `weight`
+you can change that:
+
+- `weight = c(age = 2, income = 1)`: `age` is more reliable, so `income`
+  is marked first.
+
+- `weight = c(age = Inf)`: `age` is certainly correct and is never
+  marked.
+
+Variables that you do not mention have weight 1. See
+[`expand_weights()`](expand_weights.md) for other possibilities, such as
+different weights per record.
+
+## Getting the same result each time
+
+Sometimes there are several solutions that are equally good. For
+example, if `profit + cost` is not equal to `turnover` and there are no
+other rules, each of the three can be wrong. `locate_errors()` then
+chooses one at random.
+
+Use [`base::set.seed()`](https://rdrr.io/r/base/Random.html) before
+calling `locate_errors()` to get the same choice each time. The result
+does not depend on the number of processors.
+
+## When it takes too long
+
+The time needed increases with the number of connected rules and with
+the number of errors in a record. You can:
+
+- use several processors, e.g. `Ncpus = 4`. This divides the records
+  over 4 R processes.
+
+- try another solver: `solver = "highs"`, see
+  [`solver_lpsolve()`](solver_lpsolve.md).
+
+- set a lower `timeout`. The best solution found so far is then used,
+  but there may be a better one.
+
+`le$duration` contains the number of seconds for each record.
+
+For more control over parallel processing use `cl`. It accepts a cluster
+made with
+[`parallel::makeCluster()`](https://rdrr.io/r/parallel/makeCluster.html),
+which you can reuse for several calls. On macOS and Linux it can also be
+a number: the R process is then copied with
+[`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html).
 
 ## See also
 
+[`vignette("errorlocate", package = "errorlocate")`](../articles/errorlocate.md)
+for an introduction,
 [`parallel::detectCores()`](https://rdrr.io/r/parallel/detectCores.html)
+for the number of processors of your computer.
 
 Other error finding: [`errorlocation-class`](errorlocation.md),
 [`errors_removed()`](errors_removed.md),
 [`expand_weights()`](expand_weights.md),
-[`replace_errors()`](replace_errors.md)
+[`replace_errors()`](replace_errors.md),
+[`solver_lpsolve()`](solver_lpsolve.md)
 
 ## Examples
 
 ``` r
+# 1. Write down the rules
 rules <- validator(
   profit + cost == turnover,
   cost >= 0.6 * turnover, # cost should be at least 60% of turnover
-  turnover >= 0 # cannot be negative.
+  turnover >= 0           # cannot be negative
 )
+
+# This record is invalid: 755 + 125 is not 200
 data <- data.frame(
   profit   = 755,
   cost     = 125,
   turnover = 200
 )
 
-# use set.seed to make results reproducible
+# 2. Find the errors. `set.seed()` makes the result reproducible
 set.seed(42)
 le <- locate_errors(data, rules)
 
-print(le)
-#> call:  locate_errors(data = data, fh, ref = ref, weight = weight, ...,      cl = cl, Ncpus = Ncpus, timeout = timeout) 
-#> located  1  error(s).
-#> located  0  missing value(s).
-#> Use 'summary', 'values', '$errors' or '$weight', to explore and retrieve the errors.
+# `profit` is wrong: it is the only variable that can repair the record on its own. (75 was
+# probably typed as 755)
+le$errors
+#>      profit  cost turnover
+#> [1,]   TRUE FALSE    FALSE
 summary(le)
 #> Variable:
 #>       name errors missing
@@ -162,74 +226,59 @@ summary(le)
 #>   errors records
 #> 1      1       1
 
-v_categorical <- validator(
+# 3. Remove the errors
+replace_errors(data, le)
+#>   profit cost turnover
+#> 1     NA  125      200
+
+
+# Rules can also be about categories ...
+rules <- validator(
   branch %in% c("government", "industry"),
   tax %in% c("none", "VAT"),
   if (tax == "VAT") branch == "industry"
 )
-
-data <- read.csv(text=
-"   branch, tax
-government, VAT
-industry  , VAT
-", strip.white = TRUE)
-locate_errors(data, v_categorical)$errors
+data <- data.frame(
+  branch = c("government", "industry"),
+  tax    = c("VAT", "VAT")
+)
+# the first record is invalid: `branch` or `tax` is wrong. One of them is chosen at random
+set.seed(42)
+locate_errors(data, rules)$errors
 #>      branch   tax
-#> [1,]  FALSE  TRUE
+#> [1,]   TRUE FALSE
 #> [2,]  FALSE FALSE
 
-v_logical <- validator(
-  citizen %in% c(TRUE, FALSE),
-  voted %in% c(TRUE, FALSE),
-  if (voted == TRUE) citizen == TRUE
-)
 
-data <- data.frame(voted = TRUE, citizen = FALSE)
-
-set.seed(42)
-locate_errors(data, v_logical, weight=c(2,1))$errors
-#>      voted citizen
-#> [1,] FALSE    TRUE
-
-# try a conditional rule
-v <- validator(
+# ... or combine categories and numbers
+rules <- validator(
   married %in% c(TRUE, FALSE),
-  if (married==TRUE) age >= 17
+  if (married == TRUE) age >= 17
 )
-data <- data.frame( married = TRUE, age = 16)
+data <- data.frame(
+  married = c(TRUE, TRUE),
+  age     = c(16, 14)
+)
 
-set.seed(42)
-locate_errors(data, v, weight=c(married=1, age=2))$errors
-#>      married   age
-#> [1,]    TRUE FALSE
-
-
-# different weights per row
-data <- read.csv(text=
-"married, age
-    TRUE,  16
-    TRUE,  14
-", strip.white = TRUE)
-
-weight <- read.csv(text=
-"married, age
-       1,   2
-       2,   1
-", strip.white = TRUE)
-
-set.seed(42)
-locate_errors(data, v, weight = weight)$errors
-#>      married   age
-#> [1,]    TRUE FALSE
-#> [2,]   FALSE  TRUE
-
-# fixate / exclude a variable from error localization
-# using an Inf weight
-weight <- c(age = Inf)
-
-set.seed(42)
-locate_errors(data, v, weight = weight)$errors
+# Weights: we trust `age` more than `married`, so `married` is marked as an error
+locate_errors(data, rules, weight = c(married = 1, age = 2))$errors
 #>      married   age
 #> [1,]    TRUE FALSE
 #> [2,]    TRUE FALSE
+
+# `age` is certainly correct: it is never marked
+locate_errors(data, rules, weight = c(age = Inf))$errors
+#>      married   age
+#> [1,]    TRUE FALSE
+#> [2,]    TRUE FALSE
+
+# Weights can differ per record: use one row for each record
+weight <- data.frame(
+  married = c(1, 2),
+  age     = c(2, 1)
+)
+locate_errors(data, rules, weight = weight)$errors
+#>      married   age
+#> [1,]    TRUE FALSE
+#> [2,]   FALSE  TRUE
 ```

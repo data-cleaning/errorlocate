@@ -283,13 +283,14 @@ problem:
 res <- mip$execute()
 ```
 
-Extra arguments are passed through to `lpSolveAPI`. The result object
+Extra arguments are options for the solver, see
+[`solver_lpsolve()`](../reference/solver_lpsolve.md). The result object
 contains several properties:
 
 ``` r
 
 names(res)
-#> [1] "s"        "solution" "values"   "lp"       "adapt"    "errors"
+#> [1] "s"        "outcome"  "solution" "values"   "lp"       "adapt"    "errors"
 ```
 
 `res$solution` indicates of a solution was found
@@ -300,8 +301,9 @@ res$solution
 #> [1] TRUE
 ```
 
-`res$s` indicates the `lpSolveAPI` status, what kind of solution was
-found.
+`res$outcome` indicates what kind of solution was found,
+e.g. `"optimal"` or `"infeasible"`. `res$s` is the status code of the
+solver, here `lpSolveAPI`.
 
 ``` r
 

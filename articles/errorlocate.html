@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,6 +34,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+    <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -80,7 +81,8 @@ valid.</li>
 <p><code>errorlocate</code> does this by translating the validation
 rules and record values into a mixed integer problem (see
 <code>vignette("inspect_mip", package="errorlocate"</code>) and solving
-it using the R package <code>lpSolveAPI</code>.</p>
+it using the R package <code>lpSolveAPI</code> or, optionally,
+<code>highs</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="workflow">Workflow<a class="anchor" aria-label="anchor" href="#workflow"></a>
@@ -304,7 +306,31 @@ restricted using the argument <code>timeout</code> (s).</p>
 <span><span class="va">le</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/locate_errors.html">locate_errors</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">rules</span>, timeout<span class="op">=</span><span class="fl">30</span><span class="op">)</span></span>
 <span><span class="co"># duration is in seconds.</span></span>
 <span><span class="va">le</span><span class="op">$</span><span class="va">duration</span></span>
-<span><span class="co">#&gt; [1] 0.001960993 0.001502037 0.000000000 0.001343250</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.004271269 0.001622438 0.000000000 0.001246452</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="choosing-a-solver">Choosing a solver<a class="anchor" aria-label="anchor" href="#choosing-a-solver"></a>
+</h3>
+<p>If records reach the time limit, a different solver may help. By
+default <code>errorlocate</code> uses <code>lpSolveAPI</code>, which is
+fast for small problems. For large problems HiGHS (package
+<code>highs</code>) is often much faster:</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">le</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/locate_errors.html">locate_errors</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">rules</span>, solver <span class="op">=</span> <span class="st">"highs"</span><span class="op">)</span></span></code></pre></div>
+<p><code>$outcome</code> shows for each record if the solution is
+<code>"optimal"</code>, or that there may be a better one
+(<code>"feasible"</code>):</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">le</span><span class="op">$</span><span class="va">outcome</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; optimal   valid </span></span>
+<span><span class="co">#&gt;       3       1</span></span></code></pre></div>
+<p>Options of a solver are set with <code><a href="../reference/solver_lpsolve.html">solver_lpsolve()</a></code> and
+<code><a href="../reference/solver_lpsolve.html">solver_highs()</a></code>. For example, to accept a solution that is
+at most 5% worse than the best one:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">le</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/locate_errors.html">locate_errors</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">rules</span>, solver <span class="op">=</span> <span class="fu"><a href="../reference/solver_lpsolve.html">solver_highs</a></span><span class="op">(</span>mip_rel_gap <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>See <code><a href="../articles/solvers.html">vignette("solvers", package = "errorlocate")</a></code> for a
+comparison of both solvers.</p>
 <div id="refs" class="references csl-bib-body hanging-indent">
 <div id="ref-loo2018statistical" class="csl-entry">
 Loo, Mark van der, and Edwin de Jonge. 2018. <em>Statistical Data
@@ -313,6 +339,7 @@ Cleaning with Applications in </em>. John Wiley &amp; Sons.
 <div id="ref-loo2018validate" class="csl-entry">
 <span class="nocase">van der Loo, Mark, and Edwin de Jonge</span>. 2019.
 <em>Validate: Data Validation Infrastructure</em>. <a href="https://CRAN.R-project.org/package=validate" class="external-link">https://CRAN.R-project.org/package=validate</a>.
+</div>
 </div>
 </div>
 </div>

@@ -15,7 +15,7 @@ It follows this simple recipe (Fellegi-Holt):
 `errorlocate` does this by translating the validation rules and record
 values into a mixed integer problem (see
 `vignette("inspect_mip", package="errorlocate"`) and solving it using
-the R package `lpSolveAPI`.
+the R package `lpSolveAPI` or, optionally, `highs`.
 
 ## Workflow
 
@@ -269,8 +269,44 @@ restricted using the argument `timeout` (s).
 le <- locate_errors(d, rules, timeout=30)
 # duration is in seconds.
 le$duration
-#> [1] 0.001960993 0.001502037 0.000000000 0.001343250
+#> [1] 0.004271269 0.001622438 0.000000000 0.001246452
 ```
+
+### Choosing a solver
+
+If records reach the time limit, a different solver may help. By default
+`errorlocate` uses `lpSolveAPI`, which is fast for small problems. For
+large problems HiGHS (package `highs`) is often much faster:
+
+``` r
+
+le <- locate_errors(d, rules, solver = "highs")
+```
+
+`$outcome` shows for each record if the solution is `"optimal"`, or that
+there may be a better one (`"feasible"`):
+
+``` r
+
+table(le$outcome)
+#> 
+#> optimal   valid 
+#>       3       1
+```
+
+Options of a solver are set with
+[`solver_lpsolve()`](../reference/solver_lpsolve.md) and
+[`solver_highs()`](../reference/solver_lpsolve.md). For example, to
+accept a solution that is at most 5% worse than the best one:
+
+``` r
+
+le <- locate_errors(d, rules, solver = solver_highs(mip_rel_gap = 0.05))
+```
+
+See
+[`vignette("solvers", package = "errorlocate")`](../articles/solvers.md)
+for a comparison of both solvers.
 
 Loo, Mark van der, and Edwin de Jonge. 2018. *Statistical Data Cleaning
 with Applications in* . John Wiley & Sons.
