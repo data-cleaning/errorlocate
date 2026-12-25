@@ -1,5 +1,12 @@
 context("dnf")
 
+# most rules are a single clause
+as_dnf <- function(e){
+  d <- as_dnfs(e)
+  expect_length(d, 1)
+  d[[1]]
+}
+
 describe("as_dnf", {
   it("works with simple expressions", {
     dnf <- as_dnf(quote(x > 1))
@@ -76,34 +83,24 @@ describe("as_dnf", {
     expect_equivalent(as.expression(dnf), expression(y > 0 | x >= 0 | z <= 0))
   })
 
-  it("works with & clause", {
-    dnf <- as_dnf(quote(a & b))
-    expect_equivalent(as.expression(dnf)[[1]], quote((a & b)))
-
-    dnf <- as_dnf(quote(c | (a & b)))
-    expect_equivalent(as.expression(dnf)[[1]], quote(c |(a&b)))
-  })
-
-  it("works with || clause in if", {
-    e <- quote(if(a || b) c)
-    dnf <- as_dnf(e)
-  })
-
-  it("generates multiple dnfs with & clause", {
-    dnf <- as_dnf(quote(a & b))
-    expect_equivalent(as_dnfs(dnf), list(as_dnf(quote(a)), as_dnf(quote(b))))
-
-    dnf <- as_dnf(quote(c | (a & b)))
-    expect_equivalent( as_dnfs(dnf)
-                     , list( as_dnf(quote(c | a))
-                           , as_dnf(quote(c | b))
-                           )
-                     )
+  it("splits a rule with & into several clauses", {
+    clauses <- function(e) vapply(as_dnfs(e), as.character, "")
+    expect_equal(clauses(quote(a & b)), c("a", "b"))
+    expect_equal(clauses(quote(a & b & c)), c("a", "b", "c"))
+    expect_equal(clauses(quote(c | (a & b))), c("c | a", "c | b"))
+    expect_equal(clauses(quote((a & b) | c)), c("a | c", "b | c"))
+    expect_equal(clauses(quote(if (a || b) c)), c("!a | c", "!b | c"))
+    expect_equal( clauses(quote((a & b) | (c & d)))
+                , c("a | c", "a | d", "b | c", "b | d")
+                )
   })
 
   it("handles in_range", {
-    e <- quote(in_range(age, 18, 67))
-    dnf <- as_dnf(e)
+    clauses <- as_dnfs(quote(in_range(age, 18, 67)))
+    expect_equal(vapply(clauses, as.character, ""), c("age >= 18", "age <= 67"))
   })
 
+  it("removes repeated atoms", {
+    expect_length(as_dnf(quote(x > 1 | x > 1)), 1)
+  })
 })

@@ -20,27 +20,18 @@ mip_rule <- function(a, op, b, rule, type, weight=Inf, ...){
 
 #' @export
 as.character.mip_rule <- function(x, ...){
-  a <- paste0(x$a, "*", names(x$a), collapse= ' + ')
-
-  # do some simplication
-  a <- gsub("\\b1\\*", "", a) # "1*" => ""
-  a <- gsub("\\+ -", "- ", a) # "+ -" => "- "
-
-#  browser()
-  paste0(a, " ",x$op, " ", x$b, sep = "")
+  a <- paste0(x$a, "*", names(x$a), collapse= " + ")
+  a <- gsub("(?<=[^\\d.]|^)1\\*", "", a, perl = TRUE) # "1*" => "", but not in "1.1*"
+  a <- gsub("+ -", "- ", a, fixed = TRUE)
+  paste0(a, " ", x$op, " ", x$b)
 }
 
 #' @export
 print.mip_rule <- function(x, ...){
-  a <- paste0(x$a, "*", names(x$a), collapse= ' + ')
-
-  # do some simplification
-  a <- gsub("(?<=[^\\d.]|^)1\\*", "", a, perl = T) # "1*" => ""
-  a <- gsub("\\+ -", "- ", a) # "+ -" => "- "
-
-  cat(x$rule, ": ", a, " ",x$op, " ", x$b, sep = "")
+  cat(x$rule, ": ", as.character(x), sep = "")
 }
 
+# normalize ">=" and ">" into "<=" and "<"
 rewrite_mip_rule <- function(x, ...){
   if (x$op == '>='){
     x$a <- -x$a
@@ -64,15 +55,17 @@ get_mr_rules <- function(x, ...){
   sapply(x, function(r){r$rule})
 }
 
+# variables of a list of mip_rule objects, in the order of the columns of the mip problem
+get_mr_variables <- function(x, ...){
+  variable <- sort(get_mr_vars(x, ...))
+  # helper variables last, just aesthetics...
+  is_helper <- grepl("^\\.delta_|\\._lin", variable)
+  c(variable[!is_helper], variable[is_helper])
+}
+
 # get a coefficient matrix from a list of mip_rule objects
 get_mr_matrix <- function(x, ...){
-  variable <- get_mr_vars(x, ...)
-  # needed for variables sticking together
-  # could need some
-  variable <- sort(variable)
-  # just aesthetics...
-  .delta <- grepl("^.delta|._lin", variable)
-  variable <- c(variable[!.delta], variable[.delta])
+  variable <- get_mr_variables(x, ...)
   rule <- get_mr_rules(x, ...)
   n_rule <- length(rule)
   n_variable <- length(variable)
@@ -99,26 +92,4 @@ get_mr_type <- function(x, ...){
   vars <- names(type)
   df <- unique(data.frame(vars=vars, type=type, stringsAsFactors = FALSE))
   setNames(df$type, df$vars)
-}
-
-get_mr_numeric_vars <- function(x, ...){
-  type <- unlist(sapply(x, function(mr){
-    mr$type
-  }, simplify = FALSE))
-  vars <- unlist(sapply(x, cat_var_name))
-  df <- unique(data.frame(vars=vars, type=type, stringsAsFactors = FALSE))
-  df$vars[df$type == "double"]
-  # setNames(df$type, df$vars)
-}
-
-get_mr_expression <- function(x, ...){
-  expr <- parse(text=sapply(x, as.character))
-  names(expr) <- get_mr_rules(x, ...)
-  expr
-}
-
-get_mr_weights <- function(x, ...){
-  weight <- sapply(x, function(r){r$weight})
-  names(weight) <- get_mr_rules(x)
-  weight
 }

@@ -14,7 +14,7 @@
 inspect_mip <- function(data, x, weight, ...){
   rules <- x
   stopifnot(inherits(rules, "validator"))
-  w <- sapply(data, function(n) 1)
+  w <- vapply(data, function(n) 1, 1)
   if (!missing(weight)){
     if (!is.null(names(weight))){
       w[names(weight)] <- weight
@@ -35,30 +35,15 @@ inspect_mip <- function(data, x, weight, ...){
 
   mip <- miprules(rules)
 
-  vars <- mip$._vars
-  missing_vars <- vars[!vars %in% names(data)]
-  if (length(missing_vars)){
-    # if they are part of the environment remove...
-    mv_in_env <- sapply(missing_vars, exists)
-    vars <- setdiff(vars, missing_vars[mv_in_env])
-    mip$._vars <- vars
+  constants <- find_constants(setdiff(mip$._vars, names(data)))
+  if (length(constants$missing)){
+    stop_missing_vars(constants$missing)
   }
+  mip$._vars <- setdiff(mip$._vars, constants$other)
+  data <- c(data, constants$values)
+  weight <- c(weight, vapply(constants$values, function(v) Inf, 1))
 
   mip$set_values(data, weight)
   mip$update_log_constraints(data, ...)
   mip
 }
-
-
-# rules <- validator(x > 1)
-# data <- list(x = 0)
-#
-# inspect_mip(data, rules)
-# mip$rules
-# mip$mip_rules()
-# mip$objective
-# mip$to_lp()
-#
-# res <- mip$execute()
-# res
-# res$lp

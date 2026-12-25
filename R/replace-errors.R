@@ -1,7 +1,7 @@
-#' Replace erroneous fields with NA or a suggested value
+#' Replace erroneous fields with NA
 #'
 #' Find erroneous fields using [locate_errors()] and replace these
-#' fields automatically with NA or a suggestion that is provided by the error detection algorithm.
+#' fields automatically with NA.
 #'
 #' Note that you can also use the result of [locate_errors()] with `replace_errors`.
 #' When the procedure takes a long time and `locate_errors` was called previously
@@ -11,18 +11,17 @@
 #'
 #' `replace_errors` has the same parallelization options as [locate_errors()] (see there).
 #'
-#' @note In general it is better to replace the erroneous fields with `NA` and apply a proper
-#' imputation method. Suggested values from the error localization method may introduce an undesired bias.
+#' @note The `NA` values can be filled in with a proper imputation method.
 #'
 #' @param data data to be checked
 #' @param x [validate::validator()] or `errorlocation` object.
 #' If an `errorlocation` is already available (through [locate_errors()]) this
 #' is more efficient.
-#' @param ref optional reference data set
-#' @param ... these parameters are handed over to [locate_errors()]
+#' @param ref not supported (yet), gives an error when it is used.
+#' @param ... these parameters are handed over to [locate_errors()], e.g. `weight` or `timeout`
 #' @param cl optional cluster for parallel execution (see details)
 #' @param Ncpus number of nodes to use. (see details)
-#' @param value `NA`
+#' @param value `"NA"`: errors are replaced with `NA`. `"suggestion"` is not supported (yet).
 #' @seealso [errorlocation-class()]
 #' @export
 #' @return `data` with erroneous values removed.
@@ -43,8 +42,10 @@ setMethod('replace_errors', c("data.frame", "validator")
          , function(data, x, ref=NULL, ..., cl = NULL
                     , Ncpus = getOption("Ncpus", 1)
                     , value = c("NA", "suggestion")){
+  check_ref(ref)
+  check_value(value)
   fh <- fh_localizer(x)
-  replace_errors(data, fh, ref, ..., cl = cl, Ncpus = Ncpus)
+  replace_errors(data, fh, ..., cl = cl, Ncpus = Ncpus)
 })
 
 #' @export
@@ -56,8 +57,10 @@ setMethod('replace_errors', c("data.frame", "ErrorLocalizer")
                    , cl = NULL
                    , Ncpus = getOption("Ncpus", 1)
                    , value = c("NA", "suggestion")){
-  el <- locate_errors(data, x, ref, ..., cl = cl, Ncpus = Ncpus)
-  replace_errors(data, el, ref, ..., cl = cl, Ncpus = Ncpus)
+  check_ref(ref)
+  check_value(value)
+  el <- locate_errors(data, x, ..., cl = cl, Ncpus = Ncpus)
+  replace_errors(data, el)
 })
 
 #' @export
@@ -69,9 +72,15 @@ setMethod('replace_errors', c("data.frame", "errorlocation")
                    , cl = NULL # not used...
                    , Ncpus = 1 # not used
                    , value = c("NA", "suggestion")){
-    value <- switch ( match.arg(value),
-        "NA" = is.na(data) <- values(x, na_as_error = TRUE)
-    )
+    check_ref(ref)
+    check_value(value)
+    is.na(data) <- values(x, na_as_error = TRUE)
     attr(data,"errorlocation") <- x
     data
 })
+
+check_value <- function(value){
+  if (match.arg(value, c("NA", "suggestion")) == "suggestion"){
+    stop("value = \"suggestion\" is not supported yet, use \"NA\".", call. = FALSE)
+  }
+}

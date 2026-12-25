@@ -4,6 +4,7 @@ describe("MipRules",{
   it("can transform to miprules", {
     v <- validator(x > 1)
     mr <- miprules(v)
+    expect_length(mr$mip_rules(), 1)
   })
 
   it("can set values", {
@@ -28,6 +29,7 @@ describe("MipRules",{
 
     mr <- miprules(rules)
     mr$set_values(data)
+    expect_equal(sum(mr$execute()$errors), 1)
   })
   it("can handle empty values",{
     rules <- validator(if ( x > 0 ) y > 0)
@@ -35,6 +37,8 @@ describe("MipRules",{
     mr$set_values()
     mr$set_values(NULL)
     mr$set_values(list())
+    expect_length(mr$mip_rules(), 3) # only the rule itself
+    expect_length(mr$objective, 0)
   })
   it("tests for infeasibility",{
     rules <- validator(x > 1)

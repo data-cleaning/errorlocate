@@ -27,5 +27,7 @@ import(methods)
 import(parallel)
 import(validate)
 importFrom(lpSolveAPI,"dimnames<-.lpExtPtr")
-importFrom(stats,runif)
-importFrom(stats,setNames)
+importFrom(stats,
+  runif,
+  setNames
+)

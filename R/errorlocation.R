@@ -1,8 +1,8 @@
 #' Error location object
 #'
 #' Errorlocation contains the result of a error detection.
-#' Errors can record based or variable based.
-
+#' Errors can be record based or variable based.
+#'
 #' \itemize{
 #' \item A record based error is restricted within one observation.
 #' [errorlocate()] using the Fellegi Holt algorithm assumes errors are record based.
@@ -17,13 +17,14 @@
 #' For errors that are purely column based, or dataset based, errorlocations will return a matrix with all
 #' rows or cells set to `TRUE`.
 #' The [validate::values()] return `NA` for missing values.
-
+#'
 #' @section Fields:
 #'
 #' \itemize{
 #'   \item `$errors`: `matrix` indicating which values are erronuous (`TRUE`),
 #'   missing (`NA`) or valid (`FALSE`)
-#'   \item `$weight`: The total weight per record. A weight of 0 means no errors were detected.
+#'   \item `$weight`: The total weight per record. A weight of 0 means no errors were
+#'   detected. For invalid records it includes the weight of missing values.
 #'   \item `$status`: The [status][lpSolveAPI::solve.lpExtPtr] of the mip solver for this record.
 #'   \item `$duration`: The number of seconds for processing each record.
 #' }
@@ -93,12 +94,11 @@ setMethod("values", "errorlocation", function(x, na_as_error = FALSE, ...){
 #' @method as.data.frame errorlocation
 #' @export
 as.data.frame.errorlocation <- function(x, row.names = NULL, optional = FALSE, ...){
-  as.data.frame(x$._values, row.names = rownames, optional = optional, ...)
+  as.data.frame(x$._values, row.names = row.names, optional = optional, ...)
 }
 
 summary.errorlocation <- function(object, ...){
   errors <- values(object)
-  #browser()
   variable <- data.frame (
     name = colnames(errors),
     errors = colSums(errors, na.rm=TRUE),
@@ -140,8 +140,3 @@ setMethod("summary", "errorlocation", summary.errorlocation)
 errors_removed <- function(x, ...){
   attr(x, "errorlocation")
 }
-# #' @export
-# hist.errorlocation <- function(x, ...){
-#   se <- summary(x)
-#   hist(se$errors)
-# }

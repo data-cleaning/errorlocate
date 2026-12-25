@@ -7,15 +7,16 @@
 \title{Error location object}
 \description{
 Errorlocation contains the result of a error detection.
-Errors can record based or variable based.
+Errors can be record based or variable based.
+}
+\details{
 \itemize{
 \item A record based error is restricted within one observation.
 \code{\link[=errorlocate]{errorlocate()}} using the Fellegi Holt algorithm assumes errors are record based.
 \item A variable based error is a flaw in  uni- or multivariate
 distribution. To correct this error multiple observations or the aggregated number should be adjusted.
 }
-}
-\details{
+
 Current implementation assumes that errors are record based. The error locations can be retrieved
 using the method \code{\link[validate:values]{validate::values()}} and are a matrix of
 rows and columns, with the same dimensions are the \code{data.frame} that was checked.
@@ -30,17 +31,18 @@ The \code{\link[validate:values]{validate::values()}} return \code{NA} for missi
 \itemize{
 \item \verb{$errors}: \code{matrix} indicating which values are erronuous (\code{TRUE}),
 missing (\code{NA}) or valid (\code{FALSE})
-\item \verb{$weight}: The total weight per record. A weight of 0 means no errors were detected.
+\item \verb{$weight}: The total weight per record. A weight of 0 means no errors were
+detected. For invalid records it includes the weight of missing values.
 \item \verb{$status}: The \link[lpSolveAPI:solve.lpExtPtr]{status} of the mip solver for this record.
 \item \verb{$duration}: The number of seconds for processing each record.
 }
 }
 
 \seealso{
-Other error finding: 
-\code{\link{errors_removed}()},
-\code{\link{expand_weights}()},
-\code{\link{locate_errors}()},
-\code{\link{replace_errors}()}
+Other error finding:
+\code{\link[=errors_removed]{errors_removed()}},
+\code{\link[=expand_weights]{expand_weights()}},
+\code{\link[=locate_errors]{locate_errors()}},
+\code{\link[=replace_errors]{replace_errors()}}
 }
 \concept{error finding}

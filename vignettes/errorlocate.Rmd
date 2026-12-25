@@ -196,6 +196,8 @@ It does this by adding internally a small amount of random noise to the weights.
 To make sure that the results are reproducible, it is good practice to use `set.seed`
 before calling `locate_errors`.
 
+The result does not depend on the number of processors that is used.
+
 Note that using `set.seed` only makes the exact indentical input reproducible.
 Whenever the input `data.frame` have a different order, different number of rows or columns, 
 the generated noise for the weights of some of the records will be different.

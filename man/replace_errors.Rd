@@ -5,7 +5,7 @@
 \alias{replace_errors,data.frame,validator-method}
 \alias{replace_errors,data.frame,ErrorLocalizer-method}
 \alias{replace_errors,data.frame,errorlocation-method}
-\title{Replace erroneous fields with NA or a suggested value}
+\title{Replace erroneous fields with NA}
 \usage{
 replace_errors(
   data,
@@ -54,22 +54,22 @@ replace_errors(
 If an \code{errorlocation} is already available (through \code{\link[=locate_errors]{locate_errors()}}) this
 is more efficient.}
 
-\item{ref}{optional reference data set}
+\item{ref}{not supported (yet), gives an error when it is used.}
 
-\item{...}{these parameters are handed over to \code{\link[=locate_errors]{locate_errors()}}}
+\item{...}{these parameters are handed over to \code{\link[=locate_errors]{locate_errors()}}, e.g. \code{weight} or \code{timeout}}
 
 \item{cl}{optional cluster for parallel execution (see details)}
 
 \item{Ncpus}{number of nodes to use. (see details)}
 
-\item{value}{\code{NA}}
+\item{value}{\code{"NA"}: errors are replaced with \code{NA}. \code{"suggestion"} is not supported (yet).}
 }
 \value{
 \code{data} with erroneous values removed.
 }
 \description{
 Find erroneous fields using \code{\link[=locate_errors]{locate_errors()}} and replace these
-fields automatically with NA or a suggestion that is provided by the error detection algorithm.
+fields automatically with NA.
 }
 \details{
 Note that you can also use the result of \code{\link[=locate_errors]{locate_errors()}} with \code{replace_errors}.
@@ -81,8 +81,7 @@ The errors that were removed from the \code{data.frame} can be retrieved with th
 \code{replace_errors} has the same parallelization options as \code{\link[=locate_errors]{locate_errors()}} (see there).
 }
 \note{
-In general it is better to replace the erroneous fields with \code{NA} and apply a proper
-imputation method. Suggested values from the error localization method may introduce an undesired bias.
+The \code{NA} values can be filled in with a proper imputation method.
 }
 \examples{
 rules <- validator( profit + cost == turnover
@@ -108,10 +107,10 @@ replace_errors(data, error_locations)
 \seealso{
 \code{\link[=errorlocation-class]{errorlocation-class()}}
 
-Other error finding: 
+Other error finding:
 \code{\link{errorlocation-class}},
-\code{\link{errors_removed}()},
-\code{\link{expand_weights}()},
-\code{\link{locate_errors}()}
+\code{\link[=errors_removed]{errors_removed()}},
+\code{\link[=expand_weights]{expand_weights()}},
+\code{\link[=locate_errors]{locate_errors()}}
 }
 \concept{error finding}

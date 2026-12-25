@@ -1,8 +1,7 @@
 INFIX_CAT_NAME <- ":"
 
-# TODO maybe change the code below to directly generate mip_rules
 # determine if a rule is categorical
-  is_cat_ <- function(expr, or=TRUE, ...){
+is_cat_ <- function(expr, or=TRUE, ...){
   # this allows for logicals such as "if (A) B"
   if (is.symbol(expr)){
     return(TRUE)
@@ -84,18 +83,11 @@ Only use character or logical values in %in% rules to prevent this warning.",
   }
 }
 
-# input is mip_rule, results is character vector with infix names
-cat_var_name <- function(x, infix=INFIX_CAT_NAME){
-  suffix <- paste0(infix, ".*$")
-  gsub(suffix,"",names(x$a))
-}
-
-
 #' Check if rules are categorical
 #'
 #' Check if rules are categorical
 #'
-#' #' @note `errorlocate` supports linear,
+#' @note `errorlocate` supports linear,
 #' categorical and conditional rules to be used in finding errors. Other rule types
 #' are ignored during error finding.
 #' @export
@@ -143,34 +135,37 @@ cat_as_mip_rules <- function(x, ...){
   })
 }
 
+# Translate a clause with only categorical/logical atoms into one mip rule.
+#
+# Each category is a binary variable `<var>:<category>`, a logical is a binary `<var>`.
+# At least one atom must be true. With P the variables in positive atoms and N those in negated
+# atoms:
+#
+#     sum(P) + sum(1 - N) >= 1    ->    sum(P) - sum(N) >= 1 - (number of negated atoms)
+#
+# This is stored in its normalized form, i.e. multiplied by -1 and with "<=".
 cat_mip_rule_ <- function(e, name, ...){
   rule_l <- get_catvar(e)
-  a <- unlist(lapply(rule_l, function(x){
+
+  # `A == FALSE` is a negated atom, `!(A == FALSE)` is a positive one
+  is_negated <- vapply(rule_l, function(x) xor(x$not, all(x$value == FALSE)), TRUE)
+
+  a <- unlist(Map(function(x, negated){
     vars <- bin_var_name(x)
-    # if (x %in% set) +1, if (!(x %in% set)) -1
-    #coef <- rep(if(x$not) -1L else 1L, length(vars))
-    coef <- rep(if( xor(x$not, all(x$value == FALSE))) -1L else 1L, length(vars))
-    names(coef) <- vars
-    coef
-  })
-  )
+    setNames(rep(if (negated) -1 else 1, length(vars)), vars)
+  }, rule_l, is_negated))
 
-  # sum(a_pos) + sum(1-a_neg) >= 1
-  # condition is that at least one of the variable is true, extract the negated memberships
-  b <- 1 - sum(sapply(rule_l, function(x){
-    xor(x$not, all(x$value == FALSE))
-  }))
+  # a variable can be used in several atoms
+  a <- vapply(split(a, factor(names(a), levels = unique(names(a)))), sum, 1)
+  b <- 1 - sum(is_negated)
+  type <- setNames(rep("binary", length(a)), names(a))
 
-  if ( length(rule_l) == 1){
-    if  (length(a) > 1
-      || op(e) == "=="  # this is a strict(er) version and allows for some optimization
-      || is.character(rule_l[[1]]$value) # edge case when there is a single category.
-      ){
-      mip_rule(a, op = "==", b = b, rule = name, type=sapply(a, function(x) 'binary'))
-    } else {
-      mip_rule(a, op = "<=", b = b, rule = name, type=sapply(a, function(x) 'binary')) # needed for logical variables
-    }
-  } else {
-    mip_rule(-a, op = "<=", b = -b, rule = name, type=sapply(a, function(x) 'binary')) # normalized version of a*x >= b
+  if (length(rule_l) > 1){
+    return(mip_rule(-a, op = "<=", b = -b, rule = name, type = type))
   }
+
+  # With one atom the constraint is exact: precisely one of the categories is set (b = 1) or
+  # none of them (b = 0). The exception is a logical `A %in% c(TRUE, FALSE)`: always valid.
+  is_exact <- length(a) > 1 || op_to_s(e) == "==" || is.character(rule_l[[1]]$value)
+  mip_rule(a, op = if (is_exact) "==" else "<=", b = b, rule = name, type = type)
 }

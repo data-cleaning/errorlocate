@@ -53,240 +53,255 @@ fh_localizer <-
                        , Ncpus = getOption("Ncpus", 1)
                        , timeout=60
                        ){
-        vars <- ._miprules$._vars
-        nr_rows <- nrow(data)
-        nr_cols <- ncol(data)
-        names_cols <- colnames(data)
+        timeout <- check_timeout(timeout)
 
-        missing_vars <- vars[!vars %in% names(data)]
+        constants <- check_columns(data, ._miprules)
+        data <- mask_large_values(data, ._miprules$._vars_num)
+        weight <- expand_weights(data, weight, as.data.frame = FALSE)
 
-        if (length(missing_vars)){
-          # if they are part of the environment remove...
-          mv_in_env <- sapply(missing_vars, exists)
-          vars <- setdiff(vars, missing_vars[mv_in_env])
-          ._miprules$._vars <<- vars
+        # work on a copy, so the localizer can be reused for other data
+        mip <- ._miprules$copy()
+        mip$._vars <- setdiff(mip$._vars, constants$other)
+        # set ranges of log constraints if any
+        mip$update_log_constraints(data, n = n)
 
-          missing_vars <- missing_vars[!mv_in_env]
-        }
-
-        if (length(missing_vars)){
-          stop('Missing column(s): '
-              , paste0("'", missing_vars, "'", collapse = ", ")
-              , ". Add them to your data and rerun."
-              , call. = FALSE
+        # solving is expensive, so only do this for records that are not valid
+        invalid <- find_invalid(data, rules)
+        records <- lapply(invalid, function(r){
+          w <- weight[r, intersect(mip$._vars, names(data))]
+          # noise is added here and not in the workers: the random numbers, and therefore the
+          # result, do not depend on the number of workers
+          if (isTRUE(add_noise)){
+            w <- errorlocate::add_noise(w)
+          }
+          list( row    = r
+              , values = c(as.list(data[r, names(w), drop=FALSE]), constants$values)
+              , weight = c(w, vapply(constants$values, function(v) Inf, 1))
               )
-        }
-
-        numvars_mip <- ._miprules$._vars_num
-        numvars_data <- names(data)[sapply(data, is.numeric)]
-        numvars <- numvars_mip[numvars_mip %in% numvars_data]
-
-        # checking size of numeric columns
-        too_big <- sapply(data[numvars], function(v){
-          any(abs(v) > 1e7, na.rm = TRUE)
         })
 
-        if (isTRUE(any(too_big))){
-          nv <- numvars[too_big]
-          data[nv] <- sapply(data[nv], function(v){
-            is.na(v) <- abs(v) > 1e7
-            v
-          })
+        sols <- solve_records(records, mip, timeout = timeout, ..., cl = cl, Ncpus = Ncpus)
+        res <- collect_solutions(sols, data)
+        adapt <- res$adapt
 
-          warning("Large values detected in: "
-              , paste0("'", names(too_big)[too_big] ,"'", collapse = ", ")
-              , ". Values > abs(1e7) were set to NA. "
-              , "\nThis might be indication that these column(s) should be rescaled."
-              , "\n(the problem because otherwise numerically unstable)"
-              , call. = FALSE
-              )
-        }
-
-        categorical_as_integer <- numvars_data[ numvars_data %in% vars
-                                              & !numvars_data %in% numvars_mip
-                                              ]
-        if (length(categorical_as_integer)){
-          stop('Categorical columns coded as integers: '
-               , paste0("'", categorical_as_integer, "'", collapse = ", ")
-               , ". Change them to `factor` and rerun."
-               , call. = FALSE
-          )
-        }
-
-        weight <- expand_weights(data, weight, as.data.frame = FALSE)
-        # derive log transformed data!
-        # log_transform <- ._miprules$._log_transform
-        # TODO deal with failures when log of negative values is taken...
-        # log_data <- log_derived_data(data, log_transform)
-
-        # TODO add `n` to arguments of function
-        # set ranges of log constraints if any
-        ._miprules$update_log_constraints(data, n = n)
-
-        N <- nr_rows
-        rows <- seq_len(N)
-
-
-        # filter for records that are valid..., that reduces the processing
-        # time considerably
-        cf <- validate::confront(data, rules)
-        agg <- aggregate(cf, by = "record")
-        invalid <- (agg$nfail + agg$nNA) > 0
-
-        n_invalid <- sum(invalid)
-
-        #TODO add ref data !!!
-
-        # TODO export data/weight/log_data to parallel (is more efficient then
-        # copying the data over and over...)
-        # data, weight, log_data, mip
-        mip <- ._miprules
-
-        solve_record <- function(r, progress = invisible){
-          starttime <- Sys.time()
-          el <- tryCatch({
-            values <- as.list(data[r,,drop=FALSE])
-            mip$set_values( values = values
-                          , weight[r,]
-                            # , log_values = as.list(log_data[r,,drop=FALSE])
-                            # , delta_names = log_transform$num_vars
-                          )
-            mip$execute(timeout=timeout, ...)
-          }, error = function(e){
-            list(solution=FALSE, s = NA, adapt = logical())
-          })
-
-          if (!isTRUE(el$solution)){
-            # test for numerical instability?
-            # retry because of numerical instability
-            mip$set_values( values = values
-                          , weight[r,]
-            )
-            # could be a scaling issue. Drop geometric scaling
-            warning("Dropping geometric `scaling` for record ",r, " (?lpSolveAPI::lp.control.options)"
-                   , call. = FALSE
-                   )
-            args <- list(...)
-            args$timeout = timeout
-            args$scaling = c("range", "equilibrate","integers" )
-            el <- do.call(mip$execute, args)
-            if (!isTRUE(el$solution)){
-              dump_path <- file.path(
-                tempdir(),
-                paste0("no_solution_record_", r, ".mps")
-              )
-              mip$write_lp( dump_path,type="mps")
-              warning( "dumping lp problem for record ", r
-                     , " in '", dump_path, "'"
-                     , call. = FALSE
-                     )
-            }
-          }
-
-          # remove lp object, too memory hungry...
-          el$lp <- NULL
-          el$duration <- Sys.time() - starttime
-          el$row <- r
-          progress()
-          el
-        }
-        show_progress <- interactive() && n_invalid > 0
-
-        Ncpus <- min(Ncpus, n_invalid)
-        setup_cluster <- Ncpus > 1 && is.null(cl) && n_invalid > 1
-
-        if (setup_cluster){
-          cl <- parallel::makeCluster(Ncpus, setup_strategy = "sequential")
-          on.exit(parallel::stopCluster(cl))
-        }
-
-        sols <- if (is.null(cl)){ # sequential
-          progress <- invisible
-          if (show_progress) {
-            pb <- txtProgressBar(min=0, max = n_invalid, style=3)
-            e <- new.env(parent = emptyenv())
-            e$val <- 0
-            e$lasttime <- Sys.time()
-
-            progress <- function(){
-              e$val <- e$val + 1
-              if (Sys.time() - e$lasttime > 1){
-                setTxtProgressBar(pb, e$val)
-                e$lasttime <- Sys.time()
-              }
-            }
-          }
-          sols <- lapply(rows[invalid], solve_record, progress = progress)
-          if (show_progress){
-            setTxtProgressBar(pb, n_invalid)
-            close(pb)
-          }
-          sols
-        } else if (is.numeric(cl)){
-          message("starting parallel: ", cl, " cores (non-Windows)")
-          parallel::mclapply( rows[invalid]
-                            , solve_record
-                            , mc.cores = cl
-                            )
-        } else if (inherits(cl, "cluster")){
-          message("Setting up ", class(cl)[1], " job with ", length(cl)," nodes")
-          parallel::clusterEvalQ(cl, library(errorlocate))
-          parallel::clusterExport( cl
-                                 , c("data", "weights", "mip")
-                                 , envir = environment()
-                                 )
-          message("Starting cluster job...")
-          # parallel::parLapplyLB(cl, rows[invalid], solve_record)
-          parallel::parLapplyLB(cl, rows[invalid], solve_record)
-        }
-        # collect info during processing
-        status <- integer(N)
-        duration <- numeric(N)
-        solution <- logical(N)
-        solution[] <- TRUE
-
-        # adapt <- t(res)
-        # TODO makes this a sparse matrix?
-        adapt <- matrix( FALSE
-                       , nrow = nr_rows
-                       , ncol = nr_cols
-                       , dimnames = list(NULL, names_cols)
-                       )
-
-        for (sol in sols){
-          r <- sol$row
-          idx <- match(names(sol$adapt), names_cols)
-          adapt[r,idx] <-  sol$adapt
-          duration[r] <- sol$duration
-          solution[r] <- sol$solution
-          status[r] <- sol$s
-        }
-
-
-        idx <- which(colnames(adapt) %in% colnames(weight))
-
-        wpr <- weight
-        wpr[!adapt | is.na(adapt)] <- 0
-
-        weight_per_record <-  rowSums(wpr, na.rm=T)
-        if (any(!solution)){
-          warning("For some records the procedure was unsuccesful, "
-                 , "please check the '$solution' and '$status' of the errorlocations.\n"
-                 , "Records: "
-                 , paste0(which(!solution), collapse = " ,")
-                 , call. = FALSE
-                 )
-        }
+        weight_per_record <- rowSums(ifelse(adapt, weight, 0), na.rm = TRUE)
 
         is.na(adapt) <- is.na(data)
         create_errorlocation(
           values = adapt,
           weight = weight_per_record,
-          duration = duration,
-          status = status,
-          solution = solution
+          duration = res$duration,
+          status = res$status,
+          solution = res$solution
         )
       }
     )
 )
 
+# Check that the data has all variables used in the rules, and that these have a usable type.
+# Returns the constants that are used in the rules, see `find_constants()`.
+check_columns <- function(data, mip){
+  vars <- mip$._vars
+  constants <- find_constants(setdiff(vars, names(data)))
+  if (length(constants$missing)){
+    stop_missing_vars(constants$missing)
+  }
+
+  is_number <- vapply(data, is.numeric, TRUE)
+  categorical_as_integer <- setdiff(intersect(names(data)[is_number], vars), mip$._vars_num)
+  if (length(categorical_as_integer)){
+    stop('Categorical columns coded as integers: '
+         , paste0("'", categorical_as_integer, "'", collapse = ", ")
+         , ". Change them to `factor` and rerun."
+         , call. = FALSE
+    )
+  }
+  constants
+}
+
+# Large values make the mip problem numerically unstable (see `MAX_VALUE`): set them to NA.
+mask_large_values <- function(data, vars_num){
+  vars <- names(data)[vapply(data, is.numeric, TRUE)]
+  vars <- intersect(vars_num, vars)
+  is_large <- lapply(data[vars], function(v) !is.na(v) & abs(v) > MAX_VALUE)
+  too_big <- vars[vapply(is_large, any, TRUE)]
+
+  for (v in too_big){
+    is.na(data[[v]]) <- is_large[[v]]
+  }
+
+  if (length(too_big)){
+    warning("Large values detected in: "
+        , paste0("'", too_big ,"'", collapse = ", ")
+        , ". Values > abs(1e7) were set to NA. "
+        , "\nThis might be indication that these column(s) should be rescaled."
+        , "\n(the problem because otherwise numerically unstable)"
+        , call. = FALSE
+        )
+  }
+  data
+}
+
+# Row numbers of records that violate a rule, or for which a rule can not be checked (NA).
+find_invalid <- function(data, rules){
+  # `||` and `&&` only work on a single value, `validate` can not use them for a whole column
+  rules <- rules$copy()
+  rules$rules <- lapply(rules$rules, function(rule){
+    rule@expr <- vectorize_logic(rule@expr)
+    rule
+  })
+
+  cf <- validate::confront(data, rules)
+  if (length(validate::errors(cf)) > 0){
+    # some rules could not be evaluated, so we do not know which records are valid: check all
+    return(seq_len(nrow(data)))
+  }
+  agg <- aggregate(cf, by = "record")
+  which((agg$nfail + agg$nNA) > 0)
+}
+
+# Solve the mip problem of one record.
+# `record` is a list with the `row` number, the `values` and the `weight` of the variables.
+solve_record <- function(record, mip, timeout, ...){
+  start <- Sys.time()
+
+  el <- tryCatch({
+    mip$set_values(record$values, record$weight, add_noise = FALSE)
+    mip$execute(timeout = timeout, ...)
+  }, error = function(e){
+    list(solution = FALSE, s = NA_integer_, adapt = logical())
+  })
+
+  # No solution may be due to numerical instability: try again with a different scaling, but
+  # within the time limit for this record.
+  time_left <- remaining_time(timeout, seconds_since(start))
+  if (!el$solution && !(el$s %in% LP_TIMEOUT) && time_left > 0){
+    warning("Dropping geometric `scaling` for record ", record$row
+           , " (?lpSolveAPI::lp.control.options)"
+           , call. = FALSE
+           )
+    args <- utils::modifyList( list(...)
+                             , list( timeout = time_left
+                                   , scaling = c("range", "equilibrate", "integers")
+                                   )
+                             )
+    el <- do.call(mip$execute, args)
+  }
+
+  if (!el$solution){
+    dump_path <- file.path(tempdir(), paste0("no_solution_record_", record$row, ".mps"))
+    mip$write_lp(dump_path, type = "mps")
+    warning( "dumping lp problem for record ", record$row
+           , " in '", dump_path, "'"
+           , call. = FALSE
+           )
+  }
+
+  # the lp object uses a lot of memory and can not be sent between processes
+  el$lp <- NULL
+  el$duration <- seconds_since(start)
+  el$row <- record$row
+  el
+}
+
+# Solve all records: sequentially, by forking (`cl` is a number) or on a cluster.
+solve_records <- function(records, mip, ..., cl = NULL, Ncpus = 1){
+  Ncpus <- min(Ncpus, length(records))
+  if (is.null(cl) && Ncpus > 1){
+    cl <- parallel::makeCluster(Ncpus, setup_strategy = "sequential")
+    on.exit(parallel::stopCluster(cl))
+  }
+
+  if (is.null(cl)){
+    return(solve_sequential(records, mip, ...))
+  }
+
+  if (is.numeric(cl)){
+    message("starting parallel: ", cl, " cores (non-Windows)")
+    return(parallel::mclapply(records, solve_record, mip = mip, ..., mc.cores = cl))
+  }
+
+  if (!inherits(cl, "cluster")){
+    stop("`cl` should be a number or a cluster, see `parallel::makeCluster()`.", call. = FALSE)
+  }
+  message("Setting up ", class(cl)[1], " job with ", length(cl)," nodes")
+  parallel::clusterEvalQ(cl, library(errorlocate))
+  # sending the mip object is slow, so do that once per worker and not for each record
+  parallel::clusterCall(cl, set_worker_job, mip = mip, ...)
+  message("Starting cluster job...")
+  # one record at a time, so a slow record does not hold up others
+  sols <- parallel::parLapplyLB(cl, records, solve_worker_record, chunk.size = 1)
+  parallel::clusterCall(cl, clear_worker_job)
+  sols
+}
+
+# The mip object and solver options on a worker, used for all records it processes.
+worker <- new.env(parent = emptyenv())
+
+set_worker_job <- function(...){
+  worker$job <- list(...)
+  invisible()
+}
+
+clear_worker_job <- function(){
+  worker$job <- NULL
+  invisible()
+}
+
+solve_worker_record <- function(record){
+  do.call(solve_record, c(list(record), worker$job))
+}
+
+# shows a progress bar in an interactive session
+solve_sequential <- function(records, mip, ...){
+  progress <- function(i) NULL
+  if (interactive() && length(records) > 0){
+    pb <- utils::txtProgressBar(min = 0, max = length(records), style = 3)
+    on.exit(close(pb))
+    last_update <- Sys.time()
+    progress <- function(i){
+      # updating is slow, so once a second is enough
+      if (seconds_since(last_update) > 1 || i == length(records)){
+        utils::setTxtProgressBar(pb, i)
+        last_update <<- Sys.time()
+      }
+    }
+  }
+
+  lapply(seq_along(records), function(i){
+    el <- solve_record(records[[i]], mip = mip, ...)
+    progress(i)
+    el
+  })
+}
+
+# Combine the solutions of the invalid records into results for all records of `data`.
+collect_solutions <- function(sols, data){
+  N <- nrow(data)
+  status <- integer(N)
+  duration <- numeric(N)
+  solution <- rep(TRUE, N)
+  adapt <- matrix( FALSE
+                 , nrow = N
+                 , ncol = ncol(data)
+                 , dimnames = list(NULL, names(data))
+                 )
+
+  for (sol in sols){
+    r <- sol$row
+    adapt[r, names(sol$adapt)] <- sol$adapt
+    duration[r] <- sol$duration
+    solution[r] <- sol$solution
+    status[r] <- sol$s
+  }
+
+  if (any(!solution)){
+    warning("For some records the procedure was unsuccessful, "
+           , "please check the '$solution' and '$status' of the errorlocations.\n"
+           , "Records: "
+           , paste0(which(!solution), collapse = ", ")
+           , call. = FALSE
+           )
+  }
+  list(adapt = adapt, status = status, duration = duration, solution = solution)
+}

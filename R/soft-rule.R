@@ -1,11 +1,19 @@
-#TODO rename to mip_*
+# Soft constraints -------------------------------------------------------------
+#
+# The value of each variable in a record is added as a soft constraint: it may be violated, but
+# that sets the binary variable `.delta_<variable>` to 1, which adds the weight of the variable
+# to the objective. The variables with `.delta_ == 1` are the located errors.
+
+# Largest absolute value that is supported, and the big M used to switch off a linear constraint.
+# If M is too small, valid solutions are excluded: a value can not change more than M.
+# If it is too large the solver sees a tiny (rounded) `.delta_` as zero, so M is a compromise.
+MAX_VALUE <- 1e7
 
 # convert statements of A == '1' into A + .delta_A == '1'
 # convert statements of a:a - b:b <= 0 into a:a - b:b - delta <= 0
 soft_cat_rule <- function(x, prefix=".delta_", name = x$rule,  ...){
   stopifnot(inherits(x, "mip_rule"))
   nm <- paste0(prefix, name, collapse = "")
-  delta <- setNames(1L, nm)
   neg <- min(sum(x$a[x$a < 0]), -1L)
   delta <- ifelse(x$op == "==", 1L, neg)
   delta <- setNames(delta, nm)
@@ -14,28 +22,17 @@ soft_cat_rule <- function(x, prefix=".delta_", name = x$rule,  ...){
   x
 }
 
+# a*x <= b   ->   a*x - M*delta <= b, so with delta == 1 the constraint has no effect.
+# Assumes that the rule has been normalized with `rewrite_mip_rule()`.
 soft_lin_rule <- function( x, prefix=".delta_", name = x$rule, ...
-                         , M = 1e7
+                         , M = MAX_VALUE
                          ){
-  # assumes a mip_rule abides a*x <= b
-  # so a soft rules is of form a*x <= b + M*delta
   stopifnot(inherits(x, "mip_rule"))
-  nms <- c(names(x$a), paste0(prefix, name, collapse = ""))
-  x$a <- c(x$a, -M)
-  x$type <- c(x$type, "binary")
-  names(x$a) <- nms
-  names(x$type) <- nms
+  nm <- paste0(prefix, name)
+  x$a <- c(x$a, setNames(-M, nm))
+  x$type <- c(x$type, setNames("binary", nm))
   x
 }
-
-suffix <- function(suffix){
-  function(x){
-    paste0(x, suffix)
-  }
-}
-
-eps_plus <- suffix("_eps_plus")
-eps_min <- suffix("_eps_min")
 
 #' expect values
 #'
@@ -59,18 +56,13 @@ expect_values <- function(values, weights, delta_names = NULL, ...){
     length(values) == length(weights),
     all(names(values) %in% names(weights))
   )
-  # assure that weights have same order as values
-  #weights <- weights[names(values)]
-
   is_numeric <- vapply(values, is.numeric, TRUE)
   lin_values <- values[is_numeric]
 
-  # otherwise the problem become unstable...
-  is.na(lin_values) <- lin_values >= 1e7
-
-  lin_is_na <- vapply(lin_values, is.na, TRUE)
-
-  lin_values <- lin_values[!lin_is_na]
+  # a missing value has no constraint. Large values make the problem unstable, so these are
+  # treated as missing
+  is_usable <- vapply(lin_values, function(v) !is.na(v) && abs(v) < MAX_VALUE, TRUE)
+  lin_values <- lin_values[is_usable]
 
   lin_rules1 <- lapply(names(lin_values), function(n){
     a <- setNames(1, n)
@@ -100,7 +92,7 @@ expect_values <- function(values, weights, delta_names = NULL, ...){
     }
   })
   # to filter out the non finite weights....
-  lin_rules2 <- lin_rules2[!sapply(lin_rules2, is.null)]
+  lin_rules2 <- lin_rules2[!vapply(lin_rules2, is.null, TRUE)]
 
   cat_values <- values[!is_numeric]
   cat_rules <- lapply(names(cat_values), function(n){

@@ -7,7 +7,7 @@
 \title{Create a mip object from a validator object}
 \description{
 Create a mip object from \code{\link[validate:validator]{validate::validator()}} object.
-This is a utility class that translates a validor object into a mixed integer problem that
+This is a utility class that translates a validator object into a mixed integer problem that
 can be solved.
 Most users should use \code{\link[=locate_errors]{locate_errors()}} which will handle all translation and execution
 automatically. This class is provided so users can implement or derive an alternative solution.
@@ -17,7 +17,8 @@ automatically. This class is provided so users can implement or derive an altern
 
 The \code{MipRules} class contains the following methods:
 \itemize{
-\item \verb{$execute()} calls the mip solver to execute the rules.
+\item \verb{$execute(timeout = 60, ...)} calls the mip solver to execute the rules, using at most
+\code{timeout} seconds. Other arguments are passed to \code{\link[lpSolveAPI:lp.control]{lpSolveAPI::lp.control()}}.
 \item \verb{$to_lp()}: transforms the object into a lp_solve object
 \item \verb{$is_infeasible} Checks if the current system of mixed integer rules is feasible.
 \item \verb{$set_values}: set values and weights for variables (determines the objective function).
@@ -32,7 +33,7 @@ mr$set_values(c(x=0), weights=c(x=1))
 mr$execute()
 }
 \seealso{
-Other Mixed Integer Problem: 
-\code{\link{inspect_mip}()}
+Other Mixed Integer Problem:
+\code{\link[=inspect_mip]{inspect_mip()}}
 }
 \concept{Mixed Integer Problem}

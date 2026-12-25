@@ -80,7 +80,17 @@ C_i^j(\mathbf{x}) = \left\{
 \right.
 $$
 
-Each linear, categorical or conditional rule $r_i$ can be written in this form.
+Each linear, categorical or conditional rule $r_i$ can be written in this form, or as several 
+rules of this form that all must hold. Rules are rewritten with:
+
+| rule              | becomes                 |
+|:------------------|:------------------------|
+| `if (A) B`        | `!A | B`                |
+| `!(A & B)`        | `!A | !B`               |
+| `!(A | B)`        | `!A` and `!B`           |
+| `(A & B) | C`     | `A | C` and `B | C`     |
+
+So `if (x > 0) y > 0 & z > 0` is split into `x <= 0 | y > 0` and `x <= 0 | z > 0`.
 
 ### Example 1
 
@@ -129,6 +139,31 @@ $$
     -   $\mathbf{R}_H(\mathbf{x}) \leq \mathbf{d}_H$ that were specified with `validate`/`validator`
 
     -   $\mathbf{R}_0(\mathbf{x}, \mathbf{\delta}) \leq \mathbf{d}_0$ : soft constraints that try fix the current record of $\mathbf{x}$ to the observed values.
+
+### From clauses to constraints
+
+A mip solver only knows linear constraints that all must hold. The parts are encoded as follows, 
+with $M = 10^7$ a large number and binary variables that are 0 or 1.
+
+-   **Linear**: $\mathbf{a}^T\mathbf{x} \leq b$ is used as is. A strict inequality 
+    $\mathbf{a}^T\mathbf{x} < b$ becomes $\mathbf{a}^T\mathbf{x} \leq b - \epsilon$, 
+    with $\epsilon = 0.001$.
+
+-   **Categorical**: each category is a binary variable `<variable>:<category>`. At most one of the 
+    categories of a variable can be 1. `A %in% c("a", "b")` is $A_a + A_b = 1$.
+
+-   **Conditional**: at least one of the clauses must be true. Each linear clause $j$ gets a binary
+    variable $l_j$ (`<rule>._lin<j>`) that switches it off when it is 1: 
+    $\mathbf{a}^T\mathbf{x} \leq b + M l_j$. The rule then only contains binary variables: 
+    `x <= 0 | y > 0` becomes $(1 - l_1) + (1 - l_2) \geq 1$.
+
+-   **Observed values**: $x_i = v_i$ is a soft constraint, that can be violated with 
+    $\delta_i = 1$ (`.delta_<variable>`): $v_i - M \delta_i \leq x_i \leq v_i + M \delta_i$. 
+    Variables with an infinite weight have the hard constraint $x_i = v_i$ and missing values 
+    have no constraint.
+
+A consequence of $M$ is that a value can not change more than $10^7$. Data with larger values should
+be rescaled.
 
 ## Enter `inspect_mip`:
 

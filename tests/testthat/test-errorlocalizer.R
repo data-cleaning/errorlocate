@@ -5,13 +5,13 @@ describe("fh_localizer", {
     v <- validator(x>1)
     data <- data.frame(x = 2)
     loc <- fh_localizer(v)
-    loc$locate(data)
+    expect_equal(loc$locate(data)$errors[1,], c(x=FALSE))
   })
   it("can solve a trivial system 2",{
     v <- validator(x>1)
     data <- data.frame(x = 0)
     loc <- fh_localizer(v)
-    loc$locate(data)
+    expect_equal(loc$locate(data)$errors[1,], c(x=TRUE))
   })
   it("can solve a simple system",{
     v <- validator(x > 1, y > x)
@@ -30,9 +30,4 @@ describe("fh_localizer", {
     el <- loc$locate(data, weight = c(x = 10, y = 1, z = 1))
     expect_equal(as.logical(el$errors), c(FALSE, TRUE, TRUE))
   })
-})
-
-
-describe("locate_errors", {
-  it("can solve a trivial system")
 })

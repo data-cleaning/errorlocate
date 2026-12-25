@@ -33,8 +33,8 @@ v <- validator( A \%in\% c("a1", "a2")
 is_conditional(v)
 }
 \seealso{
-Other rule type: 
-\code{\link{is_categorical}()},
-\code{\link{is_linear}()}
+Other rule type:
+\code{\link[=is_categorical]{is_categorical()}},
+\code{\link[=is_linear]{is_linear()}}
 }
 \concept{rule type}

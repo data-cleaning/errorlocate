@@ -1,7 +1,7 @@
 Package: errorlocate
 Type: Package
 Title: Locate Errors with Validation Rules
-Version: 1.1.2
+Version: 1.2.0
 Authors@R: c(person("Edwin", "de Jonge", email = "edwindjonge@gmail.com", role = c("aut", "cre"), comment=c(ORCID="0000-0002-6580-4718")),
              person("Mark", "van der Loo", email = "mark.vanderloo@gmail.com", role = c("aut")))
 Description: Errors in data can be located and removed using validation rules from package 
@@ -15,13 +15,14 @@ Depends:
 Imports:
     lpSolveAPI,
     methods,
-    parallel
+    parallel,
+    utils
 Suggests:
     testthat (>= 2.1.0),
     covr,
     knitr,
-    rmarkdown
-RoxygenNote: 7.3.2
+    rmarkdown,
+    withr
 Encoding: UTF-8
 Collate: 
     'MipRules.R'
@@ -43,6 +44,6 @@ Collate:
     'replace-errors.R'
     'soft-rule.R'
     'utils.R'
-    'values.R'
 VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.2

@@ -10,23 +10,6 @@ log_extract <- function(log_vars){
   data.frame(num_vars, log_vars, log_fn, stringsAsFactors = FALSE)
 }
 
-# create data columns used to set values for log transformed variables.
-log_derived_data <- function(data, x, eps=1e-7){
-  # assume x was created with log_extract function
-  derived_data <- list()
-  for (i in seq_len(nrow(x))){
-    v <- x$num_vars[i]
-    lv <- x$log_vars[i]
-    log_fn <- x$log_fn[i]
-    # transform the data!
-    # precaution to prevent Inf
-    d <- data[[v]]
-    d[d<=eps] <- eps
-    derived_data[[lv]] <- do.call(log_fn, list(d))
-  }
-  as.data.frame(derived_data)
-}
-
 create_log_constraints <- function(li, data = NULL, n = 10, r = c(1,1e5)){
   lc <- lapply(seq_len(nrow(li)), function(i){
     num_var <- li$num_vars[i]
@@ -50,6 +33,12 @@ create_log_constraints <- function(li, data = NULL, n = 10, r = c(1,1e5)){
   lc
 }
 
+# Approximate `log_var = log(num_var)` with a piecewise linear function through `n` points:
+#
+#     num_var = sum(w * value),   log_var = sum(w * log(value)),   sum(w) = 1
+#
+# in which at most two adjacent weights `w` (named `<num_var>._x<i>`) are not zero. That last
+# condition is a SOS2 constraint, which is added in `translate_mip_lp()`.
 log_constraint_rules <- function( num_var, log_var, logfn, n = 10, r = c(1,1e5)
                                 , d = NULL
                                 ){
@@ -103,29 +92,3 @@ log_constraint_rules <- function( num_var, log_var, logfn, n = 10, r = c(1,1e5)
 
   list(func_rule, ref_rule, cvx_rule)
 }
-
-# TODO add to  tests
-# rules <- validator(log(x) > log(2))
-# data <- data.frame(x = 1:3)
-# mip <- inspect_mip(data, rules)
-# mip <- miprules(rules)
-# mip
-# le <- log_extract(mip$._vars_num)
-# le
-# log_enrich_data(data, le)
-# log_enrich_data(list(x=1), le)
-# rules <- validator( x > 10, log(x)  < log(8))
-# rules
-#
-# d <- data.frame(x = 9)
-# mip <- miprules(rules)
-# log_values <- log_derived_data(values, mip$._log_transform)
-#
-# mip$set_values( values
-#                 , log_values = log_values
-#                 , delta_names = mip$._log_transform$num_vars
-# )
-#
-# mip$._value_rules <- c(mip$._value_rules, log_constraint_rules("x", "x._log"))
-# mip$._value_rules
-# mip$execute()

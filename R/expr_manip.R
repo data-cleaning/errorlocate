@@ -110,3 +110,16 @@ rewrite_in_range <- function(e){
    e
   }
 }
+
+# replaces `||` and `&&` with their vectorized versions
+vectorize_logic <- function(e){
+  if (!is.call(e)){
+    return(e)
+  }
+  e[] <- lapply(e, vectorize_logic)
+  op <- op_to_s(e)
+  if (op %in% c("||", "&&")){
+    e[[1]] <- as.name(substr(op, 1, 1))
+  }
+  e
+}

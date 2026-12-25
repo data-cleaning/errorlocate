@@ -17,8 +17,8 @@ logical indicating which rules are purely categorical/logical
 \description{
 Check if rules are categorical
 }
-\details{
-#' @note \code{errorlocate} supports linear,
+\note{
+\code{errorlocate} supports linear,
 categorical and conditional rules to be used in finding errors. Other rule types
 are ignored during error finding.
 }
@@ -32,8 +32,8 @@ v <- validator( A \%in\% c("a1", "a2")
 is_categorical(v)
 }
 \seealso{
-Other rule type: 
-\code{\link{is_conditional}()},
-\code{\link{is_linear}()}
+Other rule type:
+\code{\link[=is_conditional]{is_conditional()}},
+\code{\link[=is_linear]{is_linear()}}
 }
 \concept{rule type}

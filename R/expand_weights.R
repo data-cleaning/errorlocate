@@ -37,14 +37,15 @@ expand_weights <- function(dat, weight = NULL, as.data.frame = FALSE, ...){
   } else if (is.null(dim(weight))){
     # this is a numeric
     if (!is.null(names(weight))){
-      #TODO check for invalid weight names...
       nms_invalid <- !(names(weight) %in% nms)
       if (any(nms_invalid)){
         nms_i <- paste0("'",names(weight)[nms_invalid],"'", collapse = ", ")
         warning("Ignoring weights ", nms_i," (not in the data)", call. = FALSE)
       }
-      weight <- weight[nms]
-      weight[is.na(weight)] <- 1
+      # columns that are not mentioned have weight 1, an explicit NA stays NA
+      w <- setNames(rep(1, nr_cols), nms)
+      w[names(weight)[!nms_invalid]] <- weight[!nms_invalid]
+      weight <- w
     } else if (length(weight) == nr_cols){
       names(weight) <- nms
     } else {

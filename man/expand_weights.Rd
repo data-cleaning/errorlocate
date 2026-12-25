@@ -66,10 +66,10 @@ weight <- c(country = Inf)
 expand_weights(dat, weight)
 }
 \seealso{
-Other error finding: 
+Other error finding:
 \code{\link{errorlocation-class}},
-\code{\link{errors_removed}()},
-\code{\link{locate_errors}()},
-\code{\link{replace_errors}()}
+\code{\link[=errors_removed]{errors_removed()}},
+\code{\link[=locate_errors]{locate_errors()}},
+\code{\link[=replace_errors]{replace_errors()}}
 }
 \concept{error finding}

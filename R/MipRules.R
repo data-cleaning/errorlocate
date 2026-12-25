@@ -1,7 +1,7 @@
 #' Create a mip object from a validator object
 #'
 #' Create a mip object from [validate::validator()] object.
-#' This is a utility class that translates a validor object into a mixed integer problem that
+#' This is a utility class that translates a validator object into a mixed integer problem that
 #' can be solved.
 #' Most users should use [locate_errors()] which will handle all translation and execution
 #' automatically. This class is provided so users can implement or derive an alternative solution.
@@ -9,7 +9,8 @@
 #' @section Methods:
 #' The `MipRules` class contains the following methods:
 #' \itemize{
-#'   \item `$execute()` calls the mip solver to execute the rules.
+#'   \item `$execute(timeout = 60, ...)` calls the mip solver to execute the rules, using at most
+#'   `timeout` seconds. Other arguments are passed to [lpSolveAPI::lp.control()].
 #'   \item `$to_lp()`: transforms the object into a lp_solve object
 #'   \item `$is_infeasible` Checks if the current system of mixed integer rules is feasible.
 #'   \item `$set_values`: set values and weights for variables (determines the objective function).
@@ -34,20 +35,17 @@ miprules <- setRefClass("MipRules",
      ._vars        = "character",
      ._vars_num    = "character",
      ._log_transform = "data.frame",
-     ._ignored     = "ANY",
-     ._lp          = "ANY",
      ._values      = "ANY"
    ),
    methods = list(
      initialize = function(rules = NULL, n = 10){
-       if (is.null(rules)){ return()}
+       if (is.null(rules)){ return() } # needed for `$copy()`
        rules <<- rules
-       objective <<- objective
 
        ._miprules <<- to_miprules(rules)
        ._vars <<- get_translatable_vars(rules)
 
-       var_num <- sapply(._miprules, function(mr){
+       var_num <- lapply(._miprules, function(mr){
           names(mr$type)[mr$type == "double"]
        })
        var_num <- as.character(unique(unlist(var_num)))
@@ -67,8 +65,7 @@ miprules <- setRefClass("MipRules",
      },
      set_values = function( values
                           , weights
-                          #, log_values = log_derived_data(values, ._log_transform)
-                          #, delta_names= ._log_transform$num_vars)
+                          , add_noise = TRUE
                           ){
        if (missing(values) || length(values) == 0){
          objective <<- numeric()
@@ -76,7 +73,7 @@ miprules <- setRefClass("MipRules",
          return(invisible())
        }
 
-       missing_vars <- ._vars[!._vars %in% names(values)]
+       missing_vars <- setdiff(._vars, names(values))
        if (length(missing_vars)){
           stop("Missing variable(s): "
               , paste0("'", missing_vars, "'", collapse = ", ")
@@ -94,19 +91,10 @@ miprules <- setRefClass("MipRules",
        ._values <<- values
        weights <- weights[._vars]
 
-       # TODO if missing log_values, derive it inplace
-
        ._value_rules <<- expect_values(values, weights)
-       # if (length(log_values)){
-       #    weights_ld <- weights[delta_names]
-       #    names(weights_ld) <- names(log_values)
-       #    names(delta_names) <- names(log_values)
-       #    log_value_rules <- expect_values(log_values, weights = weights_ld, delta_names)
-       #    ._value_rules <<- c(._value_rules, log_value_rules)
-       # }
-
-       # TODO move this to the outside
-       weights <- add_noise(weights)
+       if (isTRUE(add_noise)){ # breaks ties between solutions of equal weight
+         weights <- errorlocate::add_noise(weights)
+       }
        objective <<- setNames(weights, paste0(".delta_", names(weights)))
      },
      update_log_constraints = function(data, n = 10){
@@ -121,119 +109,38 @@ miprules <- setRefClass("MipRules",
      write_lp = function(filename, ...){
         lpSolveAPI::write.lp(to_lp(), filename, ...)
      },
-     execute = function(...){
-       lp <- translate_mip_lp(mip_rules(), objective, ...)
-       #TODO set timer, duration etc.
-       s <- solve(lp)
+     execute = function(timeout = 60, ...){
+       res <- solve_mip_lp(mip_rules(), objective, timeout = lp_timeout(timeout), ...)
 
-       solution <- switch( as.character(s),
-                           "0" = TRUE,  # optimal solution found (so feasible)
-                           "1" = TRUE,  # sub optimal solution (so feasible)
-                           "2" = FALSE, # infeasible
-                           "3" = TRUE,  # unbounded (so feasible)
-                           "4" = TRUE,  # degenerate (so feasible)
-                           # "5" = NA,    # numerical failure, so unknown
-                           # "6" = NA,    # process aborted
-                           # "7" = NA,    # timeout
-                           "9" = TRUE,  # presolved
-                           "10" = FALSE, # branch and bound failed
-                           "11" = FALSE, # branch and bound stopped
-                           "12" = TRUE,  # a feasible branch and bound found
-                           "13" = FALSE, # no feasible branch and bound found
-                           FALSE
-       )
-       if (isTRUE(solution)){
-          values <- lpSolveAPI::get.variables(lp)
-       } else {
-          values <- rep(1, ncol(lp))
-       }
-       names(values) <- colnames(lp)
-       # browser()
+       # a variable is erroneous when its soft constraint is violated. Variables with an infinite
+       # weight have no soft constraint
+       delta <- names(objective)[is.finite(objective)]
+       adapt <- setNames(res$values[delta] > 0.5, substring(delta, nchar(".delta_") + 1))
+       # a missing value has no constraint either, but always has to be changed
+       adapt[is.na(adapt)] <- TRUE
 
-       adapt <- objective[is.finite(objective)] < 0  # trick to create logical with names
-       adapt_nms <- names(adapt)[names(adapt) %in% names(values)]
-       adapt[adapt_nms] <- values[adapt_nms] == 1
-       # issue with lpsolve: it sometimes messes up column names...
-       vm <- !names(adapt) %in% names(values)
-
-       if (length(values) == 0){
-          # seems optimalisation of lpSolvAPI when there is only 1 column of data..
-          # adapt <- objective > 0
-          adapt[] <- lpSolveAPI::get.objective(lp) > 0
-          #browser()
-       }
-
-       # remove prefix
-       names(adapt) <- gsub(".delta_", "", names(adapt))
-       if (any(vm)){
-         vm <- names(adapt)[vm]
-         vm <- vm[vm %in% names(values)]
-         # print(vm)
-         adapt[vm] <- sapply(vm, function(nm){
-           !isTRUE(unname(values[nm]) == ._values[[nm]])
-         })
-                }
-       # TODO improve the return values based on value of s
-       # Add the same table as with infeasible
-
-       adapt <- unlist(adapt)
        list(
-         s = s,
-         solution = solution,
-         values = values,
-         lp = lp,
+         s = res$status,
+         solution = isTRUE(res$feasible),
+         values = res$values,
+         lp = res$lp,
          adapt = adapt,
          errors = adapt
        )
      },
      is_infeasible = function(){  # since we only check a subset of the rules,
-       mr <- .self$mip_rules()    # we can only detect infeasiblity, not feasiblity
+       mr <- mip_rules()          # we can only detect infeasiblity, not feasiblity
        vars <- get_mr_vars(mr)
-
-       obj <- rep(1, length(vars))
-       names(obj) <- vars
-
-       lp <- translate_mip_lp( mr
-                             , obj
-                             , break.at.first = TRUE
-                             )
-       i <- lpSolveAPI::solve.lpExtPtr(lp)
-       feasible <- switch( as.character(i),
-          "0" = TRUE,  # optimal solution found (so feasible)
-          "1" = TRUE,  # sub optimal solution (so feasible)
-          "2" = FALSE, # infeasible
-          "3" = TRUE,  # unbounded (so feasible)
-          "4" = TRUE,  # degenerate (so feasible)
-          "5" = NA,    # numerical failure, so unknown
-          "6" = NA,    # process aborted
-          "7" = NA,    # timeout
-          "9" = TRUE,  # presolved
-         "10" = FALSE, # branch and bound failed
-         "11" = FALSE, # branch and bound stopped
-         "12" = TRUE,  # a feasible branch and bound found
-         "13" = FALSE, # no feasible branch and bound found
-         FALSE
-       )
-       !feasible
+       obj <- setNames(rep(1, length(vars)), vars)
+       !solve_mip_lp(mr, obj, break.at.first = TRUE)$feasible
      },
      show = function(){
-       mr <- mip_rules()
        cat("Mip rules object:\n")
        cat("   methods: '$to_lp()', '$execute', '$set_values()'\n")
        cat("   properties: '$mip_rules', '$objective', '$is_infeasible', '$rules'\n")
-       # print(mr)
        cat("\n")
        cat("Generates the lp program (see ?inspect_mip) \n\n")
        print(to_lp())
-       # cat(paste("* " , sapply(head(mr), as.character.mip_rule), collapse = "\n"))
-       # if (length(mr) > 6){
-       #   cat("\n...\nTotal of ", length(mr), " rules")
-       # }
      }
    )
 )
-
-
-### testing
-# v <- validator(x>3, y>2)
-# m <- mip(v)

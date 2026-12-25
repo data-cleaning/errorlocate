@@ -80,21 +80,22 @@ describe("Solve editrules checks",{
       )
     )
 
-    expect_that(locate_errors(
-      x = editmatrix(x +y==z),
-      data = data.frame(
-        x = c(1,1,1),
-        y = c(1,1,1),
-        z = c(1,1,1)
+    expect_error(
+      locate_errors(
+        x = validator(x+y==z),
+        data = data.frame(
+          x = c(1,1,1),
+          y = c(1,1,1),
+          z = c(1,1,1)
+        ),
+        weight  = matrix(c(
+          1,2,2,
+          2,2,1),
+          nrow=2,
+          byrow=TRUE
+        )
       ),
-      weight  = matrix(c(
-        1,2,2,
-        2,2,1),
-        nrow=3,
-        byrow=TRUE
-      )
-    ),
-    throws_error()
+      "same number rows"
     )
   })
   it('handles data out-of-datamodel correctly',{
@@ -121,8 +122,8 @@ describe("Solve editrules checks",{
       if ( A == FALSE) B %in% letters[1:2]
     )
 
-    # should run without errors...
-    locate_errors(data.frame(A=c(TRUE,FALSE),B=c('c',"d")), rules)
+    le <- locate_errors(data.frame(A=c(TRUE,FALSE),B=c('c',"d")), rules)
+    expect_equal(unname(rowSums(le$errors)), c(0, 1))
   })
 
   it("works with mixed edit",{

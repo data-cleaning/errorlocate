@@ -26,6 +26,9 @@ an identical solution over and over while there are multiple solutions of equal 
 The generated noise is positive to prevent that weights will be zero or negative.
 }
 \details{
-When no \code{max_delta} is supplied, add_noise will use the minimum difference
-larger than zero divided by the \code{length(x)}.
+When no \code{max_delta} is supplied, the noise is so small that it only decides between solutions of
+equal weight: a solution with a lower total weight stays the best one. For this \code{add_noise}
+determines the largest number of which all weights are a multiple (e.g. 1 for the weights 1, 2
+and 3 and 0.1 for 2 and 4.9) and divides it by \code{length(x)}. \code{Inf} and \code{NA} weights are not
+changed.
 }

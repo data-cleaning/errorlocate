@@ -1,5 +1,61 @@
-# provides an interface to mip solvers.
-# currently only lpSolveAPI, should be workable for glpt
+# Interface to the mip solver lpSolveAPI.
+
+# lpSolve has no strict inequalities: `a*x < b` is solved as `a*x <= b - STRICT_EPS`
+STRICT_EPS <- 1e-3
+
+# Is there a solution? The meaning of the status codes of `lpSolveAPI::solve.lpExtPtr()`;
+# NA means unknown.
+LP_FEASIBLE <- c( "0"  = TRUE   # optimal solution found
+                , "1"  = TRUE   # sub optimal solution, e.g. the best one within the time limit
+                , "2"  = FALSE  # infeasible
+                , "3"  = TRUE   # unbounded
+                , "4"  = TRUE   # degenerate
+                , "5"  = NA     # numerical failure
+                , "6"  = NA     # process aborted
+                , "7"  = NA     # timeout, without a solution
+                , "9"  = TRUE   # presolved
+                , "10" = FALSE  # branch and bound failed
+                , "11" = FALSE  # branch and bound stopped
+                , "12" = TRUE   # a feasible branch and bound found
+                , "13" = FALSE  # no feasible branch and bound found
+                )
+LP_TIMEOUT <- 7L
+
+lp_is_feasible <- function(status){
+  status <- as.character(status)
+  if (status %in% names(LP_FEASIBLE)) LP_FEASIBLE[[status]] else FALSE
+}
+
+# Solve a list of mip rules, returns the status, the value of each variable and the lp object.
+solve_mip_lp <- function(rules, objective, ...){
+  variables <- get_mr_variables(rules)
+  lp <- translate_mip_lp(rules, objective, ...)
+  status <- solve(lp)
+
+  if (ncol(lp) == 0){
+    # Presolve removed all variables. lpSolve then always reports "optimal", even when the
+    # problem is infeasible, so solve it without presolve.
+    args <- list(...)
+    args$presolve <- "none"
+    lp <- do.call(translate_mip_lp, c(list(rules, objective), args))
+    status <- solve(lp)
+  }
+
+  feasible <- lp_is_feasible(status)
+  values <- if (isTRUE(feasible)){
+    # presolve removes variables and may change names, so ask for the original problem. This
+    # contains the objective, the constraints and the variables: we need the last ones
+    utils::tail(lpSolveAPI::get.primal.solution(lp, orig = TRUE), length(variables))
+  } else {
+    rep(1, length(variables))
+  }
+
+  list( status   = status
+      , feasible = feasible
+      , values   = setNames(values, variables)
+      , lp       = lp
+      )
+}
 
 #' translate linear rules into an lp problem
 #' @importFrom lpSolveAPI dimnames<-.lpExtPtr
@@ -9,10 +65,9 @@
 #' @param ... additional [lpSolveAPI::lp.control()] parameters that are set for the mip problem
 translate_mip_lp <- function( rules
                             , objective=NULL
-                            , eps = 1e-3
+                            , eps = STRICT_EPS
                             , ...
                             ){
-  #browser()
   lc <- get_mr_matrix(rules)
   type <- get_mr_type(rules)
 
@@ -24,7 +79,6 @@ translate_mip_lp <- function( rules
                             )
 
   lpSolveAPI::name.lp(lps, "errorlocate")
-  # TODO improve!
   lpSolveAPI::lp.control( lps,
                           presolve="rows",
                           epsint = 1e-15,
@@ -36,7 +90,7 @@ translate_mip_lp <- function( rules
 
   dimnames(lps) <- dimnames(A)
 
-  for (v in 1:ncol(A)){
+  for (v in seq_len(nvar)){
     lpSolveAPI::set.column(lps, v, A[,v])
   }
 
@@ -59,7 +113,8 @@ translate_mip_lp <- function( rules
     lpSolveAPI::set.bounds(lps, lower=rep(-Inf, length(columns)), columns=columns)
   }
 
-  # should improve performance quite a lot: a SOS1 makes bin variables exclusive.
+  # A categorical variable has one value: a SOS1 constraint makes its binary variables exclusive.
+  # It is needed for correctness when the rules do not specify the domain of the variable.
   for (sos in asSOS(colnames(lps))){
     lpSolveAPI::add.SOS( lps, sos$name,
              type=1, priority=1,
@@ -68,7 +123,7 @@ translate_mip_lp <- function( rules
     )
   }
 
-  # should improve performance quite a lot: a SOS1 makes bin variables exclusive.
+  # SOS2: only two adjacent points of a log approximation are used, see `log_constraint_rules()`
   for (sos2 in asSOS2(colnames(lps))){
     lpSolveAPI::set.bounds(lps
                           , lower=rep(0L, length(sos2$columns))
@@ -97,55 +152,45 @@ translate_mip_lp <- function( rules
     }
     lpSolveAPI::set.objfn(lps, unname(obj), columns)
   }
-  #browser()
   lpSolveAPI::set.constr.type(lps,types=ops)
 
   b <- ifelse(strict, lc$b - eps, lc$b)
   lpSolveAPI::set.constr.value(lps, b)
-#  print(colnames(lps))
   lps
 }
 
 # splits category names (<variable>:<category>) into variable column groups needed
 # for SOS1 constraints
 asSOS <- function(vars){
-  #TODO also add log lower boundary as SOS
   CAT <- ":.+"
 
   idx <- grepl(CAT, vars)
   var <- sub(CAT, "", vars)
 
   sosname <- unique(var[idx])
-  sapply(sosname, function(sos){
+  lapply(setNames(sosname, sosname), function(sos){
     columns = which(var == sos)
     list( name=sos
           , columns=columns
-          , weights = rep(1, length(columns))
+          , weights = seq_along(columns)
     )
-  }, simplify=FALSE)
+  })
 }
 
-# splits category names (<variable>:<category>) into variable column groups needed
-# for SOS1 constraints
+# groups the points of a log approximation (<variable>._x<i>), needed for SOS2 constraints. The
+# weights define the order of the points.
 asSOS2 <- function(vars){
 
-  #TODO also add log lower boundary as SOS
   LOG <- "(.+\\._x).+"
 
   idx <- grepl(LOG, vars)
   var <- sub(LOG, "\\1", vars)
   sosname <- unique(var[idx])
-  sapply(sosname, function(sos){
+  lapply(setNames(sosname, sosname), function(sos){
     columns = which(var == sos)
     list( name=sos
         , columns=columns
-        , weights = rep(1, length(columns))
+        , weights = seq_along(columns)
     )
-  }, simplify=FALSE)
+  })
 }
-
-### testing
-
-# v <- validator( a>1, b+4 > c-z, A %in% "a")
-# rules <- lin_as_mip_rules(v)
-# translate_mip_lp(c(rules, cat_as_mip_rules(v)))

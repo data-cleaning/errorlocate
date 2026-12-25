@@ -4,7 +4,7 @@
 \alias{translate_mip_lp}
 \title{translate linear rules into an lp problem}
 \usage{
-translate_mip_lp(rules, objective = NULL, eps = 0.001, ...)
+translate_mip_lp(rules, objective = NULL, eps = STRICT_EPS, ...)
 }
 \arguments{
 \item{rules}{mip rules}

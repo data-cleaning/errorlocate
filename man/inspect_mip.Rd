@@ -65,7 +65,7 @@ mip$mip_rules()
 mip$objective
 }
 \seealso{
-Other Mixed Integer Problem: 
+Other Mixed Integer Problem:
 \code{\link{MipRules-class}}
 }
 \concept{Mixed Integer Problem}

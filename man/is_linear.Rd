@@ -23,8 +23,8 @@ categorical and conditional rules to be used in finding errors. Other rule types
 are ignored during error finding.
 }
 \seealso{
-Other rule type: 
-\code{\link{is_categorical}()},
-\code{\link{is_conditional}()}
+Other rule type:
+\code{\link[=is_categorical]{is_categorical()}},
+\code{\link[=is_conditional]{is_conditional()}}
 }
 \concept{rule type}

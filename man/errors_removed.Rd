@@ -39,10 +39,10 @@ error_locations <- locate_errors(data, rules)
 replace_errors(data, error_locations)
 }
 \seealso{
-Other error finding: 
+Other error finding:
 \code{\link{errorlocation-class}},
-\code{\link{expand_weights}()},
-\code{\link{locate_errors}()},
-\code{\link{replace_errors}()}
+\code{\link[=expand_weights]{expand_weights()}},
+\code{\link[=locate_errors]{locate_errors()}},
+\code{\link[=replace_errors]{replace_errors()}}
 }
 \concept{error finding}

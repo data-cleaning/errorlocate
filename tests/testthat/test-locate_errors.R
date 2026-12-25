@@ -5,8 +5,8 @@ describe("locate_errors", {
     v <- validator(x > 1)
     dat <- data.frame(x = c(2, 0))
     loc <- fh_localizer(v)
-    inherits(loc, "ErrorLocalizer")
-    locate_errors(dat, loc)
+    expect_true(inherits(loc, "ErrorLocalizer"))
+    expect_equal(locate_errors(dat, loc)$errors[,"x"], c(FALSE, TRUE))
   })
   it("works with linear rules",{
     v <- validator( profit + cost == turnover

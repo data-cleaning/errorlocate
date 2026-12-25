@@ -49,12 +49,14 @@ possible errors.}
 
 \item{Ncpus}{number of nodes to use. See details}
 
-\item{timeout}{maximum number of seconds that the localizer should use per record.}
+\item{timeout}{maximum number of seconds that is spent on a record, default 60. If time runs out
+the best solution so far is used; when there is none, \verb{$solution} is \code{FALSE} for that record. lpSolve
+checks the time only now and then, so it can take slightly longer. Use \code{Inf} for no limit.}
 
 \item{weight}{\code{numeric} optional weight specification to be used in the
 error localization (see \code{\link[=expand_weights]{expand_weights()}}).}
 
-\item{ref}{\code{data.frame} optional reference data to be used in the rules checking}
+\item{ref}{not supported (yet), gives an error when it is used.}
 }
 \value{
 \code{\link[=errorlocation-class]{errorlocation-class()}} object describing the errors found.
@@ -63,8 +65,7 @@ error localization (see \code{\link[=expand_weights]{expand_weights()}}).}
 Find out which fields in a data.frame are "faulty" using validation rules
 This method returns found errors, according to the specified method \code{x}.
 Use method \code{\link[=replace_errors]{replace_errors()}}, to automatically remove these errors. Use
-\verb{[base::set.seed()]} beforehand to make the function call reproducible.
-`
+\code{\link[base:set.seed]{base::set.seed()}} beforehand to make the function call reproducible.
 }
 \details{
 Use an \code{Inf} \code{weight} specification to fixate variables that can not be changed.
@@ -75,7 +76,6 @@ For details see the vignettes.
 This solver has many options:  \link[lpSolveAPI:lp.control.options]{lpSolveAPI::lp.control.options}. Noteworthy
 options to be used are:
 \itemize{
-\item \code{timeout}: restricts the time the solver spends on a record (seconds)
 \item \code{break.at.value}: set this to minimum weight + 1 to improve speed.
 \item \code{presolve}: default for errorlocate is "rows". Set to "none" when you have
 solutions where all variables are deemed wrong.
@@ -164,10 +164,10 @@ set.seed(42)
 locate_errors(data, v, weight = weight)$errors
 }
 \seealso{
-Other error finding: 
+Other error finding:
 \code{\link{errorlocation-class}},
-\code{\link{errors_removed}()},
-\code{\link{expand_weights}()},
-\code{\link{replace_errors}()}
+\code{\link[=errors_removed]{errors_removed()}},
+\code{\link[=expand_weights]{expand_weights()}},
+\code{\link[=replace_errors]{replace_errors()}}
 }
 \concept{error finding}
