@@ -4,9 +4,10 @@ log_extract <- function(log_vars){
   log_vars <- log_vars[grepl(LOGTRANSFORM, log_vars)]
   num_vars <- sub(LOGTRANSFORM, "", log_vars)
   m <- regexec(LOGTRANSFORM, log_vars)
-  log_fn <- sapply( regmatches(log_vars, m)
-                  , function(x){x[[2]]}
-                  )
+  log_fn <- sapply(
+    regmatches(log_vars, m),
+    function(x){x[[2]]}
+  )
   data.frame(num_vars, log_vars, log_fn, stringsAsFactors = FALSE)
 }
 
@@ -19,12 +20,13 @@ create_log_constraints <- function(li, data = NULL, n = 10, r = c(1,1e5)){
         r <- r2
       }
     }
-    log_constraint_rules( li$num_vars[i]
-                        , li$log_vars[i]
-                        , li$log_fn[i]
-                        , n = n
-                        , r = r
-                        )
+    log_constraint_rules(
+      li$num_vars[i],
+      li$log_vars[i],
+      li$log_fn[i],
+      n = n,
+      r = r
+    )
   })
 
   if (length(lc)){ # unlist of empty list is NULL
@@ -39,9 +41,10 @@ create_log_constraints <- function(li, data = NULL, n = 10, r = c(1,1e5)){
 #
 # in which at most two adjacent weights `w` (named `<num_var>._x<i>`) are not zero. That last
 # condition is a SOS2 constraint, which is added in `translate_mip_lp()`.
-log_constraint_rules <- function( num_var, log_var, logfn, n = 10, r = c(1,1e5)
-                                , d = NULL
-                                ){
+log_constraint_rules <- function(
+  num_var, log_var, logfn, n = 10, r = c(1,1e5),
+  d = NULL
+){
   stopifnot(n > 1)
   r[1] <- max(r[1], 1)
   if (r[1] >=  r[2]){
@@ -50,11 +53,12 @@ log_constraint_rules <- function( num_var, log_var, logfn, n = 10, r = c(1,1e5)
 
   # retrieve log function
   log_f <- get(logfn)
-  exp_f <- switch( logfn
-                 , log10 = function(x){10^x}
-                 , log1p = expm1
-                 , exp
-                 )
+  exp_f <- switch(
+    logfn,
+    log10 = function(x){10^x},
+    log1p = expm1,
+    exp
+  )
 
   # sample points based on slope
   value_log <- seq(log_f(r[1]), log_f(r[2]), length.out = n)
@@ -70,25 +74,31 @@ log_constraint_rules <- function( num_var, log_var, logfn, n = 10, r = c(1,1e5)
   a <- c(-1, f_value)
   names(a) <- c(log_var, points)
 
-  func_rule <- mip_rule( a = a
-                    , op = "=="
-                    , b = 0
-                    , rule = paste0(log_var, ".", "func"))
+  func_rule <- mip_rule(
+    a = a,
+    op = "==",
+    b = 0,
+    rule = paste0(log_var, ".", "func")
+  )
   # ref rule:
   a <- c(-1, value)
   names(a) <- c(num_var, points)
-  ref_rule <- mip_rule( a = a
-                         , op = "=="
-                         , b = 0
-                         , rule = paste0(log_var, ".", "ref"))
+  ref_rule <- mip_rule(
+    a = a,
+    op = "==",
+    b = 0,
+    rule = paste0(log_var, ".", "ref")
+  )
 
   # convex rule:
   a <- rep(1, length(points))
   names(a) <- points
-  cvx_rule <- mip_rule( a = a
-                       , op = "=="
-                       , b = 1
-                       , rule = paste0(log_var, ".", "cvx"))
+  cvx_rule <- mip_rule(
+    a = a,
+    op = "==",
+    b = 1,
+    rule = paste0(log_var, ".", "cvx")
+  )
 
   list(func_rule, ref_rule, cvx_rule)
 }

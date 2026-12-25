@@ -3,7 +3,7 @@
 #' ErrorLocalizer can be used as a base class to implement a new error localization algorithm.
 #' The derived class must implement two methods: `initialize`, which is called
 #' before any error localization is done and `locate` which operates upon data. The
-#' extra parameter `...` can used to supply algorithmic specific parameters.
+#' extra parameter `...` can be used to supply algorithm-specific parameters.
 #' @export
 setRefClass("ErrorLocalizer",
   fields=list(
@@ -29,7 +29,7 @@ setRefClass("ErrorLocalizer",
 #'
 #' @note Most users do not need this class and can use [locate_errors()].
 #'
-#' `errorlocalizer` implements Fellegi holt using a MIP-solver. For problems in which
+#' `errorlocalizer` implements Fellegi-Holt using a MIP solver. For problems in which
 #' coefficients of the validation rules or the data are too different, you should consider scaling
 #' the data.
 #' @include MipRules.R
@@ -47,12 +47,13 @@ fh_localizer <-
         rules <<- rules
         ._miprules <<- miprules(rules)
       },
-      locate = function( data, weight=NULL, add_noise = TRUE, ...
-                       , cl = NULL
-                       , n = 10
-                       , Ncpus = getOption("Ncpus", 1)
-                       , timeout=60
-                       ){
+      locate = function(
+        data, weight=NULL, add_noise = TRUE, ...,
+        cl = NULL,
+        n = 10,
+        Ncpus = getOption("Ncpus", 1),
+        timeout=60
+      ){
         timeout <- check_timeout(timeout)
 
         constants <- check_columns(data, ._miprules)
@@ -74,10 +75,11 @@ fh_localizer <-
           if (isTRUE(add_noise)){
             w <- errorlocate::add_noise(w)
           }
-          list( row    = r
-              , values = c(as.list(data[r, names(w), drop=FALSE]), constants$values)
-              , weight = c(w, vapply(constants$values, function(v) Inf, 1))
-              )
+          list(
+            row    = r,
+            values = c(as.list(data[r, names(w), drop=FALSE]), constants$values),
+            weight = c(w, vapply(constants$values, function(v) Inf, 1))
+          )
         })
 
         sols <- solve_records(records, mip, timeout = timeout, ..., cl = cl, Ncpus = Ncpus)
@@ -110,10 +112,11 @@ check_columns <- function(data, mip){
   is_number <- vapply(data, is.numeric, TRUE)
   categorical_as_integer <- setdiff(intersect(names(data)[is_number], vars), mip$._vars_num)
   if (length(categorical_as_integer)){
-    stop('Categorical columns coded as integers: '
-         , paste0("'", categorical_as_integer, "'", collapse = ", ")
-         , ". Change them to `factor` and rerun."
-         , call. = FALSE
+    stop(
+      'Categorical columns coded as integers: ',
+      paste0("'", categorical_as_integer, "'", collapse = ", "),
+      ". Change them to `factor` and rerun.",
+      call. = FALSE
     )
   }
   constants
@@ -131,13 +134,14 @@ mask_large_values <- function(data, vars_num){
   }
 
   if (length(too_big)){
-    warning("Large values detected in: "
-        , paste0("'", too_big ,"'", collapse = ", ")
-        , ". Values > abs(1e7) were set to NA. "
-        , "\nThis might be indication that these column(s) should be rescaled."
-        , "\n(the problem because otherwise numerically unstable)"
-        , call. = FALSE
-        )
+    warning(
+      "Large values detected in: ",
+      paste0("'", too_big ,"'", collapse = ", "),
+      ". Values > abs(1e7) were set to NA. ",
+      "\nThis might be indication that these column(s) should be rescaled.",
+      "\n(the problem because otherwise numerically unstable)",
+      call. = FALSE
+    )
   }
   data
 }
@@ -176,25 +180,29 @@ solve_record <- function(record, mip, timeout, ...){
   # within the time limit for this record.
   time_left <- remaining_time(timeout, seconds_since(start))
   if (!el$solution && !(el$s %in% LP_TIMEOUT) && time_left > 0){
-    warning("Dropping geometric `scaling` for record ", record$row
-           , " (?lpSolveAPI::lp.control.options)"
-           , call. = FALSE
-           )
-    args <- utils::modifyList( list(...)
-                             , list( timeout = time_left
-                                   , scaling = c("range", "equilibrate", "integers")
-                                   )
-                             )
+    warning(
+      "Dropping geometric `scaling` for record ", record$row,
+      " (?lpSolveAPI::lp.control.options)",
+      call. = FALSE
+    )
+    args <- utils::modifyList(
+      list(...),
+      list(
+        timeout = time_left,
+        scaling = c("range", "equilibrate", "integers")
+      )
+    )
     el <- do.call(mip$execute, args)
   }
 
   if (!el$solution){
     dump_path <- file.path(tempdir(), paste0("no_solution_record_", record$row, ".mps"))
     mip$write_lp(dump_path, type = "mps")
-    warning( "dumping lp problem for record ", record$row
-           , " in '", dump_path, "'"
-           , call. = FALSE
-           )
+    warning(
+      "dumping lp problem for record ", record$row,
+      " in '", dump_path, "'",
+      call. = FALSE
+    )
   }
 
   # the lp object uses a lot of memory and can not be sent between processes
@@ -281,11 +289,12 @@ collect_solutions <- function(sols, data){
   status <- integer(N)
   duration <- numeric(N)
   solution <- rep(TRUE, N)
-  adapt <- matrix( FALSE
-                 , nrow = N
-                 , ncol = ncol(data)
-                 , dimnames = list(NULL, names(data))
-                 )
+  adapt <- matrix(
+    FALSE,
+    nrow = N,
+    ncol = ncol(data),
+    dimnames = list(NULL, names(data))
+  )
 
   for (sol in sols){
     r <- sol$row
@@ -296,12 +305,13 @@ collect_solutions <- function(sols, data){
   }
 
   if (any(!solution)){
-    warning("For some records the procedure was unsuccessful, "
-           , "please check the '$solution' and '$status' of the errorlocations.\n"
-           , "Records: "
-           , paste0(which(!solution), collapse = ", ")
-           , call. = FALSE
-           )
+    warning(
+      "For some records the procedure was unsuccessful, ",
+      "please check the '$solution' and '$status' of the errorlocations.\n",
+      "Records: ",
+      paste0(which(!solution), collapse = ", "),
+      call. = FALSE
+    )
   }
   list(adapt = adapt, status = status, duration = duration, solution = solution)
 }

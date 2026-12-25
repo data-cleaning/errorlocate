@@ -113,9 +113,10 @@ Which says that record 1 has a faulty value for age.
 Suppose we expand our rules
 
 ```{r}
-rules <- validator( r1 = age > 0
-                  , r2 = if (income > 0) age > 16
-                  )
+rules <- validator(
+  r1 = age > 0,
+  r2 = if (income > 0) age > 16
+)
 ```
 
 With `validate::confront` we can see that rule `r2` is violated (record 2).

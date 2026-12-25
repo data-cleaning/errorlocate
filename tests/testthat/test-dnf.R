@@ -90,9 +90,10 @@ describe("as_dnf", {
     expect_equal(clauses(quote(c | (a & b))), c("c | a", "c | b"))
     expect_equal(clauses(quote((a & b) | c)), c("a | c", "b | c"))
     expect_equal(clauses(quote(if (a || b) c)), c("!a | c", "!b | c"))
-    expect_equal( clauses(quote((a & b) | (c & d)))
-                , c("a | c", "a | d", "b | c", "b | d")
-                )
+    expect_equal(
+      clauses(quote((a & b) | (c & d))),
+      c("a | c", "a | d", "b | c", "b | d")
+    )
   })
 
   it("handles in_range", {

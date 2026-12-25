@@ -83,16 +83,17 @@ rule_clauses <- function(expr, negate = FALSE){
   l <- left(expr)
   r <- right(expr)
 
-  switch( op_to_s(expr)
-        , "("  = rule_clauses(l, negate)
-        , "!"  = rule_clauses(l, !negate)
-        , "if" = any_of(rule_clauses(l, !negate), rule_clauses(r, negate), negate)
-        , "|"  =
-        , "||" = any_of(rule_clauses(l, negate), rule_clauses(r, negate), negate)
-        , "&"  =
-        , "&&" = any_of(rule_clauses(l, negate), rule_clauses(r, negate), !negate)
-        , atom_clauses(expr, negate)
-        )
+  switch(
+    op_to_s(expr),
+    "("  = rule_clauses(l, negate),
+    "!"  = rule_clauses(l, !negate),
+    "if" = any_of(rule_clauses(l, !negate), rule_clauses(r, negate), negate),
+    "|"  =,
+    "||" = any_of(rule_clauses(l, negate), rule_clauses(r, negate), negate),
+    "&"  =,
+    "&&" = any_of(rule_clauses(l, negate), rule_clauses(r, negate), !negate),
+    atom_clauses(expr, negate)
+  )
 }
 
 # Combine the clauses of two sub expressions with "|" or, when `negate` is TRUE, with "&".
@@ -196,17 +197,19 @@ dnf_to_mip_rule <- function(d, name = "", lin_offset = 0L, ...){
     mr$op <- op
     mr
   }
-  lin_rules <- c( lin_rules[!is_eq]
-                , lapply(lin_rules[is_eq], set_op, op = "<=")
-                , lapply(lin_rules[is_eq], set_op, op = ">=")
-                )
+  lin_rules <- c(
+    lin_rules[!is_eq],
+    lapply(lin_rules[is_eq], set_op, op = "<="),
+    lapply(lin_rules[is_eq], set_op, op = ">=")
+  )
   lin_rules <- lapply(lin_rules, function(mr){
     soft_lin_rule(rewrite_mip_rule(mr), prefix = "")
   })
 
-  c( list(cat_mip_rule_(as.expression(d)[[1]], name = name))
-   , lin_rules
-   )
+  c(
+    list(cat_mip_rule_(as.expression(d)[[1]], name = name)),
+    lin_rules
+  )
 }
 
 is_translatable <- function(exprs){
@@ -220,15 +223,17 @@ to_miprules <- function(x, ...){
 
   can_translate <- is_translatable(exprs)
   if (!all(can_translate)){
-    warning( "*******\n"
-           , "Ignoring non linear rules: \n"
-           , paste0( "  ", exprs[!can_translate]
-                   , " [", names(exprs)[!can_translate],"]"
-                   , collapse = "\n"
-                   )
-           , "\n******\n"
-           , call. = FALSE
-           )
+    warning(
+      "*******\n",
+      "Ignoring non linear rules: \n",
+      paste0(
+        "  ", exprs[!can_translate],
+        " [", names(exprs)[!can_translate],"]",
+        collapse = "\n"
+      ),
+      "\n******\n",
+      call. = FALSE
+    )
   }
   exprs <- exprs[can_translate]
 

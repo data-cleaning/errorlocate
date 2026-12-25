@@ -23,9 +23,10 @@ describe("MipRules",{
   })
   it("can handle strict inequalities",{
     rules <- validator(if ( x > 0 ) y > 0)
-    data <-  data.frame( x = 1
-                       , y = 0
-                       )
+    data <-  data.frame(
+      x = 1,
+      y = 0
+    )
 
     mr <- miprules(rules)
     mr$set_values(data)
@@ -51,19 +52,21 @@ describe("MipRules",{
   })
   it("prints", {
     rules <- validator(if ( x > 0 ) y > 0)
-    data <-  data.frame( x = 1
-                       , y = 0
+    data <-  data.frame(
+      x = 1,
+      y = 0
     )
     mr <- miprules(rules)
     mr$set_values(data)
     expect_output(print(mr))
   })
   it("warns for ignoring rules", {
-    rules <- validator( x > 1
-                      , y > mean(x)
-                      , z < min(x)
-                      , y > 0
-                      )
+    rules <- validator(
+      x > 1,
+      y > mean(x),
+      z < min(x),
+      y > 0
+    )
     expect_warning(mr <- miprules(rules), "Ignoring non linear rules")
     #expect_equivalent(mr$._ignored$exprs(), rules[2:3]$exprs())
   })

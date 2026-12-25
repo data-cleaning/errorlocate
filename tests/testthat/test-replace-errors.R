@@ -2,10 +2,11 @@ context("replace_errors")
 
 describe("replace errors",{
   it("works with linear rules",{
-    rules <- validator( profit + cost == turnover
-                    , cost - 0.6*turnover >= 0
-                    , cost>= 0
-                    , profit >= 0
+    rules <- validator(
+      profit + cost == turnover,
+      cost - 0.6*turnover >= 0,
+      cost>= 0,
+      profit >= 0
     )
     data <- data.frame(profit=755, cost=125, turnover=200)
 
@@ -14,10 +15,11 @@ describe("replace errors",{
   })
 
   it("works with weights",{
-    rules <- validator( profit + cost == turnover
-                        , cost - 0.6*turnover >= 0
-                        , cost>= 0
-                        , profit >= 0
+    rules <- validator(
+      profit + cost == turnover,
+      cost - 0.6*turnover >= 0,
+      cost>= 0,
+      profit >= 0
     )
     data <- data.frame(profit=55, cost=125, turnover=200)
     weight <- c(profit=2,cost=2,turnover=1)
@@ -34,10 +36,11 @@ describe("replace errors",{
   })
 
   it("works with NA values",{
-    rules <- validator( profit + cost == turnover
-                        , cost - 0.6*turnover >= 0
-                        , cost>= 0
-                        , profit >= 0
+    rules <- validator(
+      profit + cost == turnover,
+      cost - 0.6*turnover >= 0,
+      cost>= 0,
+      profit >= 0
     )
     data <- data.frame(profit=NA_real_, cost=125, turnover=200)
     mip <- inspect_mip(data,rules)
@@ -49,9 +52,10 @@ describe("replace errors",{
   })
 
   it("works with categorical rules",{
-    rules <- validator( A %in% c("a1", "a2")
-                                , B %in% c("b1", "b2")
-                                ,  if (A == "a1") B == "b1"
+    rules <- validator(
+      A %in% c("a1", "a2"),
+      B %in% c("b1", "b2"),
+      if (A == "a1") B == "b1"
     )
 
     set.seed(42) # because of random noise added to weight

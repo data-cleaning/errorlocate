@@ -21,9 +21,9 @@ otherwise see details}
 \description{
 Utility function to add some small positive noise to weights.
 This is mainly done to randomly choose between solutions
-of equal weight. Without adding noise to weights lp solvers may return
+of equal weight. Without adding noise to weights, LP solvers may return
 an identical solution over and over while there are multiple solutions of equal weight.
-The generated noise is positive to prevent that weights will be zero or negative.
+The generated noise is positive to prevent weights from becoming zero or negative.
 }
 \details{
 When no \code{max_delta} is supplied, the noise is so small that it only decides between solutions of
@@ -31,4 +31,14 @@ equal weight: a solution with a lower total weight stays the best one. For this 
 determines the largest number of which all weights are a multiple (e.g. 1 for the weights 1, 2
 and 3 and 0.1 for 2 and 4.9) and divides it by \code{length(x)}. \code{Inf} and \code{NA} weights are not
 changed.
+}
+\examples{
+x <- c(1, 1, 3, 8)
+
+set.seed(123)
+add_noise(x)
+
+m <- rbind(c(1, 2, 3), c(1, 2, 3))
+set.seed(123)
+add_noise(m, max_delta = 0.05)
 }

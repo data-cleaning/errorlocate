@@ -1,19 +1,20 @@
 #' Create a mip object from a validator object
 #'
-#' Create a mip object from [validate::validator()] object.
-#' This is a utility class that translates a validator object into a mixed integer problem that
-#' can be solved.
-#' Most users should use [locate_errors()] which will handle all translation and execution
-#' automatically. This class is provided so users can implement or derive an alternative solution.
+#' Create a `MipRules` object from [validate::validator()] rules.
+#' This utility class translates rules into a mixed integer problem.
+#'
+#' Most users should use [locate_errors()], which handles translation and
+#' execution automatically. `MipRules` is mainly for advanced users who want to
+#' inspect or customize the optimization setup.
 #'
 #' @section Methods:
 #' The `MipRules` class contains the following methods:
 #' \itemize{
-#'   \item `$execute(timeout = 60, ...)` calls the mip solver to execute the rules, using at most
-#'   `timeout` seconds. Other arguments are passed to [lpSolveAPI::lp.control()].
-#'   \item `$to_lp()`: transforms the object into a lp_solve object
-#'   \item `$is_infeasible` Checks if the current system of mixed integer rules is feasible.
-#'   \item `$set_values`: set values and weights for variables (determines the objective function).
+#'   \item `$execute(timeout = 60, ...)` solves the mixed integer problem, using at most `timeout`
+#'   seconds. Other arguments are passed to [lpSolveAPI::lp.control()].
+#'   \item `$to_lp()` transforms the object into an `lp_solve` problem object.
+#'   \item `$is_infeasible` checks whether the current rule system is infeasible.
+#'   \item `$set_values()` sets observed values and weights (objective function).
 #' }
 #'
 #' @family Mixed Integer Problem
@@ -63,10 +64,11 @@ miprules <- setRefClass("MipRules",
      mip_rules = function(){
        c(._miprules, ._log_rules, ._value_rules)
      },
-     set_values = function( values
-                          , weights
-                          , add_noise = TRUE
-                          ){
+     set_values = function(
+       values,
+       weights,
+       add_noise = TRUE
+     ){
        if (missing(values) || length(values) == 0){
          objective <<- numeric()
          ._value_rules <<- list()
@@ -75,10 +77,12 @@ miprules <- setRefClass("MipRules",
 
        missing_vars <- setdiff(._vars, names(values))
        if (length(missing_vars)){
-          stop("Missing variable(s): "
-              , paste0("'", missing_vars, "'", collapse = ", ")
-              , "."
-              , call. = FALSE)
+          stop(
+            "Missing variable(s): ",
+            paste0("'", missing_vars, "'", collapse = ", "),
+            ".",
+            call. = FALSE
+          )
        }
 
        if (missing(weights)){
@@ -98,10 +102,11 @@ miprules <- setRefClass("MipRules",
        objective <<- setNames(weights, paste0(".delta_", names(weights)))
      },
      update_log_constraints = function(data, n = 10){
-       ._log_rules <<- create_log_constraints(._log_transform
-                                             , data = data
-                                             , n = n
-                                             )
+       ._log_rules <<- create_log_constraints(
+         ._log_transform,
+         data = data,
+         n = n
+       )
      },
      to_lp = function(...){
        translate_mip_lp(mip_rules(), objective, ...)

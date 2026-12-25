@@ -66,10 +66,11 @@ devtools::install_github("data-cleaning/errorlocate")
 ``` r
 library(errorlocate)
 #> Loading required package: validate
-rules <- validator( profit == turnover - cost
-                  , cost >= 0.6 * turnover
-                  , turnover >= 0
-                  , cost >= 0 # is implied
+rules <- validator(
+  profit == turnover - cost,
+  cost >= 0.6 * turnover,
+  turnover >= 0,
+  cost >= 0 # is implied
 )
 
 data <- data.frame(profit=750, cost=125, turnover=200)

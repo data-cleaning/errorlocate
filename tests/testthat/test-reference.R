@@ -1,9 +1,10 @@
 # Compares located errors with an exhaustive search, see helper-reference.R
 
 describe("locate_errors is optimal", {
-  domain <- list( x = c(-1, 1, 4), y = c(-1, 1), z = c(-1, 1)
-                , L = c(TRUE, FALSE), A = c("a", "b", "c")
-                )
+  domain <- list(
+    x = c(-1, 1, 4), y = c(-1, 1), z = c(-1, 1),
+    L = c(TRUE, FALSE), A = c("a", "b", "c")
+  )
   records <- expand.grid(domain, stringsAsFactors = FALSE)
   weight <- c(x = 3, y = 2, z = 4, L = 5, A = 6)
 

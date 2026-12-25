@@ -106,12 +106,14 @@ describe("expand_weights",{
     rules <- validator(a < b)
     weight <- data.frame(a = c(2,1), b = c(1,2))
     el <- locate_errors(dat, rules, weight =weight, Ncpus = 1)
-    expect_equal(el$errors
-                , matrix(c(FALSE, TRUE, TRUE, FALSE)
-                        , ncol=2
-                        , dimnames = list(NULL, c("a","b"))
-                        )
-                )
+    expect_equal(
+      el$errors,
+      matrix(
+        c(FALSE, TRUE, TRUE, FALSE),
+        ncol=2,
+        dimnames = list(NULL, c("a","b"))
+      )
+    )
   })
 
 })

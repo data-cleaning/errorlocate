@@ -18,10 +18,11 @@ errors_removed(x, ...)
 \code{errors_removed} retrieves the errors detected by \code{\link[=replace_errors]{replace_errors()}}
 }
 \examples{
-rules <- validator( profit + cost == turnover
-              , cost - 0.6*turnover >= 0
-              , cost>= 0
-              , turnover >= 0
+rules <- validator(
+  profit + cost == turnover,
+  cost - 0.6*turnover >= 0,
+  cost>= 0,
+  turnover >= 0
 )
 data <- data.frame(profit=755, cost=125, turnover=200)
 

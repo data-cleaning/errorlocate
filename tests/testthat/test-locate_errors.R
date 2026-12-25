@@ -9,37 +9,43 @@ describe("locate_errors", {
     expect_equal(locate_errors(dat, loc)$errors[,"x"], c(FALSE, TRUE))
   })
   it("works with linear rules",{
-    v <- validator( profit + cost == turnover
-                    , cost - 0.6*turnover >= 0
-                    , cost>= 0
-                    , profit >= 0
+    v <- validator(
+      profit + cost == turnover,
+      cost - 0.6*turnover >= 0,
+      cost>= 0,
+      profit >= 0
     )
     data <- data.frame(profit=755, cost=125, turnover=200)
     le <- locate_errors(data, v)
     expect_equivalent(values(le)[1,], c(profit=TRUE, cost=FALSE, turnover=FALSE))
   })
   it("works with categorical rules",{
-    v_categorical <- validator( A %in% c("a1", "a2")
-                              , B %in% c("b1", "b2")
-                              ,  if (A == "a1") B == "b1"
-                              )
+    v_categorical <- validator(
+      A %in% c("a1", "a2"),
+      B %in% c("b1", "b2"),
+      if (A == "a1") B == "b1"
+    )
 
     set.seed(42) # because of random noise added to weight
     data <- data.frame(A = c("a1", "a2"), B = c("b2", "b2"))
     le <- locate_errors(data, v_categorical)
-    expect_equivalent( values(le)
-                     , matrix( c( TRUE, FALSE
-                                , FALSE, FALSE
-                                )
-                                , nrow=2, dimnames = list(NULL, c("A", "B"))
-                             )
-                     )
+    expect_equivalent(
+      values(le),
+      matrix(
+        c(
+          TRUE, FALSE,
+          FALSE, FALSE
+        ),
+        nrow=2, dimnames = list(NULL, c("A", "B"))
+      )
+    )
   })
 
   it("works with logical variables",{
-    v_logical <- validator( A %in% c(TRUE, FALSE)
-                            , B %in% c(TRUE, FALSE)
-                            ,  if (A == TRUE) B == TRUE
+    v_logical <- validator(
+      A %in% c(TRUE, FALSE),
+      B %in% c(TRUE, FALSE),
+      if (A == TRUE) B == TRUE
     )
 
     data <- data.frame(A = TRUE, B = FALSE)
@@ -63,10 +69,11 @@ describe("locate_errors", {
   })
 
   it("handles Inf weights",{
-    v <- validator( profit + cost == turnover
-                  , cost/turnover >= 0.6
-                  , cost>= 0
-                  , turnover >= 0
+    v <- validator(
+      profit + cost == turnover,
+      cost/turnover >= 0.6,
+      cost>= 0,
+      turnover >= 0
     )
     data <- data.frame(profit=30, cost=70, turnover=80)
     set.seed(1)
@@ -199,9 +206,10 @@ describe("locate_errors", {
   })
 
   it("handles values >=1e7 gracefully, issue #30", {
-    rules <- validator( profit == turnover - cost
-                        , cost >= 0.6 * turnover
-                        , turnover >= 0
+    rules <- validator(
+      profit == turnover - cost,
+      cost >= 0.6 * turnover,
+      turnover >= 0
     )
 
     data <- data.frame(profit = 1e10, cost = 200, turnover = 300)
@@ -260,8 +268,9 @@ describe("locate_errors", {
                         y == yA + yB + yC + yD + yE)
     set.seed(1)
     le <- locate_errors(d, rules)
-    expect_equal( le$errors[1,]
-                  , c(y=FALSE, yA=FALSE, yB=FALSE, yC=FALSE, yD=TRUE, yE=TRUE)
+    expect_equal(
+      le$errors[1,],
+      c(y=FALSE, yA=FALSE, yB=FALSE, yC=FALSE, yD=TRUE, yE=TRUE)
     )
   })
 
@@ -281,12 +290,13 @@ describe("locate_errors", {
     expect_warning({
       le <- locate_errors(data, rules)
     })
-    expect_equal(le$errors[1,], c( Sepal.Length = FALSE
-                                 , Sepal.Width = FALSE
-                                 , Petal.Length = NA
-                                 , Petal.Width = NA
-                                 , Species = FALSE
-                                 )
+    expect_equal(le$errors[1,], c(
+      Sepal.Length = FALSE,
+      Sepal.Width = FALSE,
+      Petal.Length = NA,
+      Petal.Width = NA,
+      Species = FALSE
+    )
     )
   })
 })

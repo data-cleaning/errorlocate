@@ -3,10 +3,11 @@
 # Slow, but independent of the translation into a mixed integer problem.
 
 # `if`, `||` and `&&` made vectorized, so rules can be evaluated on a whole grid
-VECTORIZED <- list( `if` = function(cond, cons) !cond | cons
-                  , `||` = `|`
-                  , `&&` = `&`
-                  )
+VECTORIZED <- list(
+  `if` = function(cond, cons) !cond | cons,
+  `||` = `|`,
+  `&&` = `&`
+)
 
 satisfies <- function(exprs, d){
   ok <- vapply(exprs, function(e){
@@ -25,9 +26,10 @@ reference_weight <- function(rules, record, weight, domain){
 
   changed <- mapply(function(col, value) col != value, grid, record[names(grid)])
   changed <- matrix(changed, nrow = nrow(grid))
-  list( min_weight = min(changed %*% weight[names(grid)])
-      , changed    = changed
-      )
+  list(
+    min_weight = min(changed %*% weight[names(grid)]),
+    changed    = changed
+  )
 }
 
 expect_optimal <- function(rules, data, weight, domain){
@@ -36,9 +38,10 @@ expect_optimal <- function(rules, data, weight, domain){
   for (r in seq_len(nrow(data))){
     ref <- reference_weight(rules, data[r, , drop = FALSE], weight, domain)
     errors <- le$errors[r, names(domain)]
-    label <- paste0( paste(rules, collapse = "; "), " with "
-                   , paste(names(domain), unlist(data[r, names(domain)]), sep = "=", collapse = ", ")
-                   )
+    label <- paste0(
+      paste(rules, collapse = "; "), " with ",
+      paste(names(domain), unlist(data[r, names(domain)]), sep = "=", collapse = ", ")
+    )
     # is there a valid record that only differs in the located fields?
     repairable <- any(rowSums(ref$changed[, !errors, drop = FALSE]) == 0)
     expect_true(repairable, label = paste("repairable:", label))

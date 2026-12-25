@@ -10,14 +10,15 @@ to_exprs <- function(x, ..., ratios=TRUE){
   names(x) <- names(x)
 
   exprs <-
-    x$exprs( lin_eq_eps   = 0
-           , lin_ineq_eps = 0
-           , replace_in   = FALSE
-           , vectorize    = FALSE
-           , expand_assignments = TRUE
-           , expand_groups = TRUE
-           , ...
-           )
+    x$exprs(
+      lin_eq_eps   = 0,
+      lin_ineq_eps = 0,
+      replace_in   = FALSE,
+      vectorize    = FALSE,
+      expand_assignments = TRUE,
+      expand_groups = TRUE,
+      ...
+    )
   if (isTRUE(ratios)){
     exprs[] <- lapply(exprs, rewrite_ratio)
   }
@@ -44,18 +45,20 @@ find_constants <- function(vars){
   })
   is_missing <- vapply(found, is.null, TRUE)
   is_number <- vapply(found, function(v) is.numeric(v) && length(v) == 1, TRUE)
-  list( values  = found[is_number]
-      , other   = vars[!is_missing & !is_number]
-      , missing = vars[is_missing]
-      )
+  list(
+    values  = found[is_number],
+    other   = vars[!is_missing & !is_number],
+    missing = vars[is_missing]
+  )
 }
 
 stop_missing_vars <- function(vars){
-  stop( "Missing column(s): "
-      , paste0("'", vars, "'", collapse = ", ")
-      , ". Add them to your data and rerun."
-      , call. = FALSE
-      )
+  stop(
+    "Missing column(s): ",
+    paste0("'", vars, "'", collapse = ", "),
+    ". Add them to your data and rerun.",
+    call. = FALSE
+  )
 }
 
 # `timeout` is the number of seconds that may be spent on one record, 0 and Inf mean no limit.

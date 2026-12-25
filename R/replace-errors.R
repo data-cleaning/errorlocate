@@ -27,57 +27,67 @@
 #' @return `data` with erroneous values removed.
 #' @example ./examples/replace_errors.R
 #' @family error finding
-setGeneric("replace_errors", function( data
-                                     , x
-                                     , ref=NULL, ...
-                                     , cl = NULL
-                                     , Ncpus = getOption("Ncpus", 1)
-                                     , value = c("NA", "suggestion")){
+setGeneric("replace_errors", function(
+  data,
+  x,
+  ref=NULL, ...,
+  cl = NULL,
+  Ncpus = getOption("Ncpus", 1),
+  value = c("NA", "suggestion")
+){
   standardGeneric("replace_errors")
 })
 
 #' @export
 #' @rdname replace_errors
-setMethod('replace_errors', c("data.frame", "validator")
-         , function(data, x, ref=NULL, ..., cl = NULL
-                    , Ncpus = getOption("Ncpus", 1)
-                    , value = c("NA", "suggestion")){
-  check_ref(ref)
-  check_value(value)
-  fh <- fh_localizer(x)
-  replace_errors(data, fh, ..., cl = cl, Ncpus = Ncpus)
-})
-
-#' @export
-#' @rdname replace_errors
-setMethod('replace_errors', c("data.frame", "ErrorLocalizer")
-         , function(data, x
-                   , ref = NULL
-                   , ...
-                   , cl = NULL
-                   , Ncpus = getOption("Ncpus", 1)
-                   , value = c("NA", "suggestion")){
-  check_ref(ref)
-  check_value(value)
-  el <- locate_errors(data, x, ..., cl = cl, Ncpus = Ncpus)
-  replace_errors(data, el)
-})
-
-#' @export
-#' @rdname replace_errors
-setMethod('replace_errors', c("data.frame", "errorlocation")
-         , function( data, x
-                   , ref = NULL,
-                   ...
-                   , cl = NULL # not used...
-                   , Ncpus = 1 # not used
-                   , value = c("NA", "suggestion")){
+setMethod('replace_errors', c("data.frame", "validator"),
+  function(
+    data, x, ref=NULL, ..., cl = NULL,
+    Ncpus = getOption("Ncpus", 1),
+    value = c("NA", "suggestion")
+  ){
     check_ref(ref)
     check_value(value)
-    is.na(data) <- values(x, na_as_error = TRUE)
-    attr(data,"errorlocation") <- x
-    data
-})
+    fh <- fh_localizer(x)
+    replace_errors(data, fh, ..., cl = cl, Ncpus = Ncpus)
+  }
+)
+
+#' @export
+#' @rdname replace_errors
+setMethod('replace_errors', c("data.frame", "ErrorLocalizer"),
+  function(
+    data, x,
+    ref = NULL,
+    ...,
+    cl = NULL,
+    Ncpus = getOption("Ncpus", 1),
+    value = c("NA", "suggestion")
+  ){
+    check_ref(ref)
+    check_value(value)
+    el <- locate_errors(data, x, ..., cl = cl, Ncpus = Ncpus)
+    replace_errors(data, el)
+  }
+)
+
+#' @export
+#' @rdname replace_errors
+setMethod('replace_errors', c("data.frame", "errorlocation"),
+  function(
+    data, x,
+    ref = NULL, ...,
+    cl = NULL,  # not used...
+    Ncpus = 1,  # not used
+    value = c("NA", "suggestion")
+  ){
+      check_ref(ref)
+      check_value(value)
+      is.na(data) <- values(x, na_as_error = TRUE)
+      attr(data,"errorlocation") <- x
+      data
+  }
+)
 
 check_value <- function(value){
   if (match.arg(value, c("NA", "suggestion")) == "suggestion"){

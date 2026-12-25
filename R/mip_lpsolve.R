@@ -5,20 +5,21 @@ STRICT_EPS <- 1e-3
 
 # Is there a solution? The meaning of the status codes of `lpSolveAPI::solve.lpExtPtr()`;
 # NA means unknown.
-LP_FEASIBLE <- c( "0"  = TRUE   # optimal solution found
-                , "1"  = TRUE   # sub optimal solution, e.g. the best one within the time limit
-                , "2"  = FALSE  # infeasible
-                , "3"  = TRUE   # unbounded
-                , "4"  = TRUE   # degenerate
-                , "5"  = NA     # numerical failure
-                , "6"  = NA     # process aborted
-                , "7"  = NA     # timeout, without a solution
-                , "9"  = TRUE   # presolved
-                , "10" = FALSE  # branch and bound failed
-                , "11" = FALSE  # branch and bound stopped
-                , "12" = TRUE   # a feasible branch and bound found
-                , "13" = FALSE  # no feasible branch and bound found
-                )
+LP_FEASIBLE <- c(
+  "0"  = TRUE,   # optimal solution found
+  "1"  = TRUE,   # sub optimal solution, e.g. the best one within the time limit
+  "2"  = FALSE,  # infeasible
+  "3"  = TRUE,   # unbounded
+  "4"  = TRUE,   # degenerate
+  "5"  = NA,     # numerical failure
+  "6"  = NA,     # process aborted
+  "7"  = NA,     # timeout, without a solution
+  "9"  = TRUE,   # presolved
+  "10" = FALSE,  # branch and bound failed
+  "11" = FALSE,  # branch and bound stopped
+  "12" = TRUE,   # a feasible branch and bound found
+  "13" = FALSE  # no feasible branch and bound found
+)
 LP_TIMEOUT <- 7L
 
 lp_is_feasible <- function(status){
@@ -50,33 +51,36 @@ solve_mip_lp <- function(rules, objective, ...){
     rep(1, length(variables))
   }
 
-  list( status   = status
-      , feasible = feasible
-      , values   = setNames(values, variables)
-      , lp       = lp
-      )
+  list(
+    status   = status,
+    feasible = feasible,
+    values   = setNames(values, variables),
+    lp       = lp
+  )
 }
 
-#' translate linear rules into an lp problem
+#' Translate linear rules into an LP problem
 #' @importFrom lpSolveAPI dimnames<-.lpExtPtr
-#' @param  rules mip rules
+#' @param  rules MIP rules
 #' @param objective function
 #' @param eps accuracy for equality/inequality
-#' @param ... additional [lpSolveAPI::lp.control()] parameters that are set for the mip problem
-translate_mip_lp <- function( rules
-                            , objective=NULL
-                            , eps = STRICT_EPS
-                            , ...
-                            ){
+#' @param ... additional [lpSolveAPI::lp.control()] parameters that are set for the MIP problem
+translate_mip_lp <- function(
+  rules,
+  objective=NULL,
+  eps = STRICT_EPS,
+  ...
+){
   lc <- get_mr_matrix(rules)
   type <- get_mr_type(rules)
 
   A <- lc$A
   nvar <- ncol(A)
 
-  lps <- lpSolveAPI::make.lp( nrow = nrow(A)
-                            , ncol = nvar
-                            )
+  lps <- lpSolveAPI::make.lp(
+    nrow = nrow(A),
+    ncol = nvar
+  )
 
   lpSolveAPI::name.lp(lps, "errorlocate")
   lpSolveAPI::lp.control( lps,
@@ -125,11 +129,12 @@ translate_mip_lp <- function( rules
 
   # SOS2: only two adjacent points of a log approximation are used, see `log_constraint_rules()`
   for (sos2 in asSOS2(colnames(lps))){
-    lpSolveAPI::set.bounds(lps
-                          , lower=rep(0L, length(sos2$columns))
-                          , upper=rep(1L, length(sos2$columns))
-                          , columns=sos2$columns
-                          )
+    lpSolveAPI::set.bounds(
+      lps,
+      lower=rep(0L, length(sos2$columns)),
+      upper=rep(1L, length(sos2$columns)),
+      columns=sos2$columns
+    )
 
     lpSolveAPI::add.SOS( lps, sos2$name,
                          type=2, priority = 1,
@@ -170,9 +175,10 @@ asSOS <- function(vars){
   sosname <- unique(var[idx])
   lapply(setNames(sosname, sosname), function(sos){
     columns = which(var == sos)
-    list( name=sos
-          , columns=columns
-          , weights = seq_along(columns)
+    list(
+      name=sos,
+      columns=columns,
+      weights = seq_along(columns)
     )
   })
 }
@@ -188,9 +194,10 @@ asSOS2 <- function(vars){
   sosname <- unique(var[idx])
   lapply(setNames(sosname, sosname), function(sos){
     columns = which(var == sos)
-    list( name=sos
-        , columns=columns
-        , weights = seq_along(columns)
+    list(
+      name=sos,
+      columns=columns,
+      weights = seq_along(columns)
     )
   })
 }

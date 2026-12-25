@@ -19,31 +19,39 @@ describe("categorical", {
                     if (a %in% 'a1') b == "b1"
     )
     coef <- cat_coefficients(v)
-    expect_equal( coef$A
-               ,  matrix( c(1, 1, 1, 0, 0, -1)
-                        , ncol = 3
-                        , dimnames = list(
-                            rule = c("V1", "V2"),
-                            variable = c("a:a1", "a:a2", "b:b1")
-                        )))
+    expect_equal(
+      coef$A,
+      matrix(
+        c(1, 1, 1, 0, 0, -1),
+        ncol = 3,
+        dimnames = list(
+          rule = c("V1", "V2"),
+          variable = c("a:a1", "a:a2", "b:b1")
+        )
+      )
+    )
     expect_that(coef$operator, equals(c("==", "<=")))
     expect_that(coef$b, equals(c(1, 0)))
   })
 
   it("can handle logical rules", {
-    v <- validator( married %in% c(TRUE, FALSE)
-                  , adult %in% c(TRUE, FALSE)
-                  , if (married==TRUE) adult==TRUE
-                  )
+    v <- validator(
+      married %in% c(TRUE, FALSE),
+      adult %in% c(TRUE, FALSE),
+      if (married==TRUE) adult==TRUE
+    )
     coef <- cat_coefficients(v)
-    expect_equal( coef$A
-                , matrix( c(1, 0, 1, 0, 1, -1)
-                        , ncol = 2
-                        , dimnames = list( rule = c("V1", "V2", "V3")
-                                         , variable = c("married", "adult")
-                                         )
-                        )[, c("adult", "married")]
-                )
+    expect_equal(
+      coef$A,
+      matrix(
+        c(1, 0, 1, 0, 1, -1),
+        ncol = 2,
+        dimnames = list(
+          rule = c("V1", "V2", "V3"),
+          variable = c("married", "adult")
+        )
+      )[, c("adult", "married")]
+    )
     expect_equal(coef$operator, c("<=", "<=", "<="))
     expect_equal(coef$b, c(1, 1, 0))
   })

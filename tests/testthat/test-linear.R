@@ -44,9 +44,10 @@ describe("is_linear",{
     options(errorlocate.allow_log = TRUE)
 
     rules <- validator(log(x) > 0, log10(y) > 0, log1p(z) > 0, log(x+y) > 0)
-    expect_equal( is_linear(rules)
-                , c(TRUE, TRUE, TRUE, FALSE)
-                )
+    expect_equal(
+      is_linear(rules),
+      c(TRUE, TRUE, TRUE, FALSE)
+    )
 
     options(errorlocate.allow_log = NULL)
   })

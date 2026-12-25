@@ -11,7 +11,7 @@ library(errorlocate)
 #'
 #' ## Intro
 #'
-#' The default execution of errorlocate is sequential. Since solving the mip problem
+#' The default execution of errorlocate is sequential. Since solving the MIP problem
 #' can be time consuming, the total calculation time can be considerable.
 #'
 #' We implemented two parallel methods in `errorlocate` using the `parallel` package.
@@ -23,9 +23,10 @@ library(errorlocate)
 #'
 ## -----------------------------------------------------------------------------
 library(errorlocate)
-rules <- validator( profit + cost == turnover
-                    , cost >= 0.6 * turnover # cost should be at least 60% of turnover
-                    , turnover >= 0 # can not be negative.
+rules <- validator(
+  profit + cost == turnover,
+  cost >= 0.6 * turnover, # cost should be at least 60% of turnover
+  turnover >= 0 # cannot be negative.
 )
 
 set.seed(1)
@@ -63,7 +64,7 @@ print(time_seq)
 #'
 #' ### Forking (non Windows)
 #'
-#' On non-windows systems it is possible to use the forking functionality of
+#' On non-Windows systems it is possible to use the forking functionality of
 #' `parallel`: `errorlocate` uses the `mclappy`
 #'
 ## -----------------------------------------------------------------------------
@@ -127,12 +128,14 @@ parallel::stopCluster(cl)
 #'
 ## ---- echo =FALSE-------------------------------------------------------------
 time_comp <-
-  data.frame( type = c("sequential", "fork", "psock", "psock_fork", "Ncpus")
-            , time = c(time_seq[3],time_fork[3],time_psock[3],time_pfork[3], time_ncpus[3])
-            )
+  data.frame(
+    type = c("sequential", "fork", "psock", "psock_fork", "Ncpus"),
+    time = c(time_seq[3],time_fork[3],time_psock[3],time_pfork[3], time_ncpus[3])
+  )
 ggplot(time_comp, aes(x = type, y = time, fill=type)) +
   geom_col() +
-  labs(title=paste0("errorlocate time for ", N," records, 4 cores (in seconds)")
-      , y = ""
-      , fill=""
-      )
+  labs(
+    title=paste0("errorlocate time for ", N," records, 4 cores (in seconds)"),
+    y = "",
+    fill=""
+  )

@@ -175,9 +175,10 @@ just one record in stead of a whole `data.frame`. The result of `inspect_mip`
 is a mip object, that is not yet executed and can be inspected.
 
 ```{r, df_print = "kable"}
-rules <- validator( r1 = age >= 18
-                  , r2 = income >= 0
-                  )
+rules <- validator(
+  r1 = age >= 18,
+  r2 = income >= 0
+)
 data <- data.frame(age = c(12, 35), income = c(2000, -1000))
 data
 ```
@@ -376,11 +377,12 @@ mip$execute()$values
 This works together with categorical, linear and conditional rules.
 
 ```{r}
-rules <- validator( r1 = working %in% c("no_job", "job","retired")
-                  , r2 = if (age < 12) working == "no_job"
-                  , r3 = if (working == "retired") age > 50
-                  , r4 = age >=0
-                  )
+rules <- validator(
+  r1 = working %in% c("no_job", "job","retired"),
+  r2 = if (age < 12) working == "no_job",
+  r3 = if (working == "retired") age > 50,
+  r4 = age >=0
+)
 
 data <- data.frame(age = 12, working="retired")
 mip <- inspect_mip(data, rules)

@@ -24,9 +24,10 @@ soft_cat_rule <- function(x, prefix=".delta_", name = x$rule,  ...){
 
 # a*x <= b   ->   a*x - M*delta <= b, so with delta == 1 the constraint has no effect.
 # Assumes that the rule has been normalized with `rewrite_mip_rule()`.
-soft_lin_rule <- function( x, prefix=".delta_", name = x$rule, ...
-                         , M = MAX_VALUE
-                         ){
+soft_lin_rule <- function(
+  x, prefix=".delta_", name = x$rule, ...,
+  M = MAX_VALUE
+){
   stopifnot(inherits(x, "mip_rule"))
   nm <- paste0(prefix, name)
   x$a <- c(x$a, setNames(-M, nm))
@@ -70,9 +71,10 @@ expect_values <- function(values, weights, delta_names = NULL, ...){
     w <- weights[n]
     if (is.finite(w)){
       n_ub <- paste0(n, "_ub")
-      soft_lin_rule( mip_rule(a, op="<=", b =  b, rule = n_ub, weight = w)
-                   , name = delta_names[n]
-                   )
+      soft_lin_rule(
+        mip_rule(a, op="<=", b =  b, rule = n_ub, weight = w),
+        name = delta_names[n]
+      )
     } else {
       mip_rule(a, op = "==", b = b, rule = n, weight = Inf)
     }
@@ -84,9 +86,10 @@ expect_values <- function(values, weights, delta_names = NULL, ...){
     w <- weights[n]
     if (is.finite(w)){
       n_lb <- paste0(n, "_lb")
-      soft_lin_rule( mip_rule(-a, op = "<=", b = -b, rule = n_lb, weight = w)
-                   , name = delta_names[n]
-                   )
+      soft_lin_rule(
+        mip_rule(-a, op = "<=", b = -b, rule = n_lb, weight = w),
+        name = delta_names[n]
+      )
     } else {
       NULL
     }
@@ -115,11 +118,12 @@ expect_values <- function(values, weights, delta_names = NULL, ...){
     }
     w <- weights[n]
     mr <-
-      mip_rule( a, op = "==", b = b
-              , rule = n
-              , weight = weights[n]
-              , type=sapply(a, function(x) "binary")
-              )
+      mip_rule(
+        a, op = "==", b = b,
+        rule = n,
+        weight = weights[n],
+        type=sapply(a, function(x) "binary")
+      )
     if (is.finite(w)){
       mr <- soft_cat_rule(mr)
     }

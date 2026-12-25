@@ -16,10 +16,13 @@ negate_ <- function(e, ...){
         substitute( l != r, list(l = left(e), r = right(e)))
       }
     } else if (op %in% c("||", "|")){
-      substitute( (nl & nr), list( nl = invert_or_negate(e[[2]])
-                                 , nr = invert_or_negate(e[[3]])
-                                 )
-                )
+      substitute(
+        (nl & nr),
+        list(
+          nl = invert_or_negate(e[[2]]),
+          nr = invert_or_negate(e[[3]])
+        )
+      )
 
     } else {
       substitute( !(e), list(e=e) )
@@ -77,11 +80,14 @@ rewrite_ratio <- function(e){
     n <- consume(right(e))
     denom <- consume(right(ratio))
     rhs <- if (n == 1) denom else bquote(.(n) * .(denom))
-    substitute(lhs %op% rhs, list( lhs = consume(left(ratio))
-                                 , rhs = rhs
-                                 , "%op%" = op
-                                 )
-              )
+    substitute(
+      lhs %op% rhs,
+      list(
+        lhs = consume(left(ratio)),
+        rhs = rhs,
+        "%op%" = op
+      )
+    )
   } else {
     e
   }
@@ -100,12 +106,14 @@ is_num_range <- function(e){
 
 rewrite_in_range <- function(e){
   if (is_num_range(e)){
-    substitute((.var >= .min) & (.var <= .max)
-              , list( .var = e[[2]]
-                    , .min = e[[3]]
-                    , .max = e[[4]]
-                    )
-              )
+    substitute(
+      (.var >= .min) & (.var <= .max),
+      list(
+        .var = e[[2]],
+        .min = e[[3]],
+        .max = e[[4]]
+      )
+    )
   } else {
    e
   }
