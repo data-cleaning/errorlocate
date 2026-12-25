@@ -80,6 +80,16 @@ the solver: use the argument `timeout` of
 - `mip_feasibility_tolerance`: the accuracy, default `1e-9`. A larger
   value is not advised: it makes the solver slower and less reliable.
 
+## References
+
+HiGHS: Q. Huangfu and J.A.J. Hall (2018) Parallelizing the dual revised
+simplex method. Mathematical Programming Computation, 10(1), 119-142.
+[doi:10.1007/s12532-017-0130-5](https://doi.org/10.1007/s12532-017-0130-5)
+
+F. Schwendinger, B. Narasimhan and D. Schumacher (2026) highs: 'HiGHS'
+Optimization Solver. R package.
+[doi:10.32614/CRAN.package.highs](https://doi.org/10.32614/CRAN.package.highs)
+
 ## See also
 
 Other error finding: [`errorlocation-class`](errorlocation.md),

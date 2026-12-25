@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,8 +33,10 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+<li><a class="dropdown-item" href="../articles/artic.html">From errors to clean data: the steps of ARTIC</a></li>
+    <li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
     <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
+    <li><a class="dropdown-item" href="../articles/weights.html">Choosing weights</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -304,7 +306,7 @@ on each record. It can be restricted with the argument
 <span><span class="va">le</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/locate_errors.html">locate_errors</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">rules</span>, timeout<span class="op">=</span><span class="fl">30</span><span class="op">)</span></span>
 <span><span class="co"># duration is in seconds.</span></span>
 <span><span class="va">le</span><span class="op">$</span><span class="va">duration</span></span>
-<span><span class="co">#&gt; [1] 0.001956940 0.001558542 0.000000000 0.001249790</span></span></code></pre></div>
+<span><span class="co">#&gt; [1] 0.0016710758 0.0011370182 0.0000000000 0.0009953976</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="using-several-processors">Using several processors<a class="anchor" aria-label="anchor" href="#using-several-processors"></a>
 </h3>

@@ -11,7 +11,7 @@ locate_errors() is slow, or if it reports that it could not find the best soluti
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -23,8 +23,10 @@ locate_errors() is slow, or if it reports that it could not find the best soluti
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/artic.html">From errors to clean data: the steps of ARTIC</a></li>
+    <li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
     <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
+    <li><a class="dropdown-item" href="../articles/weights.html">Choosing weights</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -113,6 +115,13 @@ several records at the same time, with <code>Ncpus</code> in <code><a href="loca
 <li><p><code>mip_feasibility_tolerance</code>: the accuracy, default <code>1e-9</code>. A larger value is not advised: it
 makes the solver slower and less reliable.</p></li>
 </ul></div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>HiGHS: Q. Huangfu and J.A.J. Hall (2018) Parallelizing the dual revised simplex method. Mathematical
+Programming Computation, 10(1), 119-142. <a href="https://doi.org/10.1007/s12532-017-0130-5" class="external-link">doi:10.1007/s12532-017-0130-5</a></p>
+<p>F. Schwendinger, B. Narasimhan and D. Schumacher (2026) highs: 'HiGHS' Optimization Solver. R
+package. <a href="https://doi.org/10.32614/CRAN.package.highs" class="external-link">doi:10.32614/CRAN.package.highs</a></p>
+    </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Other error finding:

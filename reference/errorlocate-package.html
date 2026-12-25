@@ -9,7 +9,7 @@ most likely wrong, so that you can remove and repair them."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,8 +21,10 @@ most likely wrong, so that you can remove and repair them."></head><body>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/artic.html">From errors to clean data: the steps of ARTIC</a></li>
+    <li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
     <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
+    <li><a class="dropdown-item" href="../articles/weights.html">Choosing weights</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -76,7 +78,8 @@ with one error is more likely than an explanation with three errors.</p>
 <ol><li><p>Write down the rules for your data with <code><a href="https://rdrr.io/pkg/validate/man/validator.html" class="external-link">validate::validator()</a></code>.</p></li>
 <li><p>Find the errors with <code><a href="locate_errors.html">locate_errors()</a></code>.</p></li>
 <li><p>Replace the errors by <code>NA</code> with <code><a href="replace_errors.html">replace_errors()</a></code>.</p></li>
-<li><p>Fill in the missing values with an imputation method, for example from package <code>simputation</code>.</p></li>
+<li><p>Fill in the missing values, for example with <code><a href="impute_donor.html">impute_donor()</a></code> for categorical data, or with
+package <code>simputation</code>.</p></li>
 </ol><p><code><a href="../articles/errorlocate.html">vignette("errorlocate", package = "errorlocate")</a></code> shows these steps with an example.</p>
     </div>
     <div class="section level2">
@@ -112,6 +115,10 @@ editrules.</p>
 <p>lp_solve and Kjell Konis. (2011). lpSolveAPI: R Interface for
 lp_solve version 5.5.2.0. R package version 5.5.2.0-5.
 http://CRAN.R-project.org/package=lpSolveAPI</p>
+<p>Q. Huangfu and J.A.J. Hall (2018) Parallelizing the dual revised simplex method. Mathematical
+Programming Computation, 10(1), 119-142. <a href="https://doi.org/10.1007/s12532-017-0130-5" class="external-link">doi:10.1007/s12532-017-0130-5</a></p>
+<p>F. Schwendinger, B. Narasimhan and D. Schumacher (2026) highs: 'HiGHS' Optimization Solver. R
+package. <a href="https://doi.org/10.32614/CRAN.package.highs" class="external-link">doi:10.32614/CRAN.package.highs</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

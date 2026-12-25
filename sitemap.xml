@@ -1,9 +1,11 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>/404.html</loc></url>
+<url><loc>/articles/artic.html</loc></url>
 <url><loc>/articles/errorlocate.html</loc></url>
 <url><loc>/articles/index.html</loc></url>
 <url><loc>/articles/inspect_mip.html</loc></url>
 <url><loc>/articles/solvers.html</loc></url>
+<url><loc>/articles/weights.html</loc></url>
 <url><loc>/authors.html</loc></url>
 <url><loc>/index.html</loc></url>
 <url><loc>/news/index.html</loc></url>
@@ -13,11 +15,14 @@
 <url><loc>/reference/add_noise.html</loc></url>
 <url><loc>/reference/cat_as_mip_rules.html</loc></url>
 <url><loc>/reference/cat_coefficients.html</loc></url>
+<url><loc>/reference/check_weights.html</loc></url>
+<url><loc>/reference/derive_hierarchical_weights.html</loc></url>
 <url><loc>/reference/errorlocate-package.html</loc></url>
 <url><loc>/reference/errorlocation.html</loc></url>
 <url><loc>/reference/errors_removed.html</loc></url>
 <url><loc>/reference/expand_weights.html</loc></url>
 <url><loc>/reference/expect_values.html</loc></url>
+<url><loc>/reference/impute_donor.html</loc></url>
 <url><loc>/reference/index.html</loc></url>
 <url><loc>/reference/inspect_mip.html</loc></url>
 <url><loc>/reference/is_categorical.html</loc></url>
@@ -28,5 +33,6 @@
 <url><loc>/reference/replace_errors.html</loc></url>
 <url><loc>/reference/solver_lpsolve.html</loc></url>
 <url><loc>/reference/translate_mip_lp.html</loc></url>
+<url><loc>/reference/weight_from_prob.html</loc></url>
 </urlset>
 

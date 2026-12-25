@@ -103,7 +103,7 @@ print(mip)
 #> 
 #> Model name: errorlocate
 #>                        x        .delta_x            
-#> Minimize               0  1.456614735304            
+#> Minimize               0  1.629114043898            
 #> V1                    -1               0  <=  -1.001
 #> x_ub                   1          -1e+07  <=       0
 #> x_lb                  -1          -1e+07  <=       0
@@ -125,7 +125,7 @@ mip$mip_rules()
 # The weights, including a little noise
 mip$objective
 #> .delta_x 
-#> 1.456615 
+#> 1.629114 
 
 # Solve the problem
 result <- mip$execute()

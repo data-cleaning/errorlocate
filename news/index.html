@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,8 +19,10 @@
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/artic.html">From errors to clean data: the steps of ARTIC</a></li>
+    <li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
     <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
+    <li><a class="dropdown-item" href="../articles/weights.html">Choosing weights</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -38,6 +40,14 @@
       <small>Source: <a href="https://github.com/data-cleaning/errorlocate/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.0" id="errorlocate-150">errorlocate 1.5.0<a class="anchor" aria-label="anchor" href="#errorlocate-150"></a></h2>
+<ul><li><p><code><a href="../reference/derive_hierarchical_weights.html">derive_hierarchical_weights()</a></code> turns the reliability of variables (levels 1, 2, …) into weights. A reliable variable is only marked as an error when changing less reliable variables does not help. The reliability levels are those of ARTIC, a procedure of Istat (Filippini and Toti, 2026).</p></li>
+<li><p><code><a href="../reference/impute_donor.html">impute_donor()</a></code> fills in missing values with the values of a similar record without errors, such that the result satisfies the rules. It follows the imputation phase of ARTIC and is meant for categorical data.</p></li>
+<li><p><code><a href="../reference/weight_from_prob.html">weight_from_prob()</a></code> turns the probability of an error into a weight.</p></li>
+<li><p><code><a href="../reference/check_weights.html">check_weights()</a></code> shows what your weights mean for a set of rules.</p></li>
+<li><p>New vignettes: <code><a href="../articles/weights.html">vignette("weights", package = "errorlocate")</a></code> on choosing weights and <code><a href="../articles/artic.html">vignette("artic", package = "errorlocate")</a></code> on the steps of ARTIC.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.4.0" id="errorlocate-140">errorlocate 1.4.0<a class="anchor" aria-label="anchor" href="#errorlocate-140"></a></h2>
 <ul><li><p>Parallel processing uses package <code>mirai</code> (optional). <code>Ncpus = 4</code> starts 4 workers for one call. Workers that are started with <code><a href="https://mirai.r-lib.org/reference/daemons.html" class="external-link">mirai::daemons()</a></code> are used automatically and can be reused for several calls, also on other computers. Without <code>mirai</code>, <code>Ncpus</code> still works by using package <code>parallel</code>.</p></li>

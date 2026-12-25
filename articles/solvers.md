@@ -5,8 +5,8 @@ problem, which is solved by a solver. You can choose between two:
 
 - **lpSolve**, from package `lpSolveAPI`. This is the default and is
   always installed.
-- **HiGHS**, from package `highs`. This is optional:
-  `install.packages("highs")`.
+- **HiGHS** (Huangfu and Hall 2018), from package `highs` (Schwendinger
+  et al. 2026). This is optional: `install.packages("highs")`.
 
 In short:
 
@@ -228,3 +228,13 @@ The times were measured on a Mac mini (M1, 8 cores), with several
 processes at the same time, using `lpSolveAPI` 5.5.2.0.17.15 and `highs`
 1.15.1.2, each solving with one thread. The script is
 [`examples/solver_benchmark.R`](https://github.com/data-cleaning/errorlocate/blob/master/examples/solver_benchmark.R).
+
+## References
+
+Huangfu, Qi, and J. A. Julian Hall. 2018. “Parallelizing the Dual
+Revised Simplex Method.” *Mathematical Programming Computation* 10 (1):
+119–42. <https://doi.org/10.1007/s12532-017-0130-5>.
+
+Schwendinger, Florian, Balasubramanian Narasimhan, and Dirk Schumacher.
+2026. *Highs: HiGHS Optimization Solver*.
+<https://doi.org/10.32614/CRAN.package.highs>.

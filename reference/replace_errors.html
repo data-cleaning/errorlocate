@@ -9,7 +9,7 @@ other values stay the same."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -21,8 +21,10 @@ other values stay the same."></head><body>
 <li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/artic.html">From errors to clean data: the steps of ARTIC</a></li>
+    <li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
     <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
+    <li><a class="dropdown-item" href="../articles/weights.html">Choosing weights</a></li>
   </ul></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -155,9 +157,10 @@ look at <code>le$outcome</code> first.</p>
 
 
 
-<p>The new <code>NA</code> values can be filled in (imputed), for example with the packages <code>deductive</code> and
-<code>simputation</code>. When you impute, take your rules into account, or check the data again afterwards
-with <code><a href="https://rdrr.io/pkg/validate/man/confront.html" class="external-link">validate::confront()</a></code>. An imputed value can also break a rule.</p>
+<p>The new <code>NA</code> values can be filled in (imputed). For categorical data use <code><a href="impute_donor.html">impute_donor()</a></code>: it takes
+your rules into account. For numbers you can use the packages <code>deductive</code> and <code>simputation</code>. Check
+the data again afterwards with <code><a href="https://rdrr.io/pkg/validate/man/confront.html" class="external-link">validate::confront()</a></code>, because an imputed value can also break a
+rule.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

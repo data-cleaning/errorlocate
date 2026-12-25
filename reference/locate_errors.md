@@ -146,6 +146,10 @@ you can change that:
 - `weight = c(age = Inf)`: `age` is certainly correct and is never
   marked.
 
+- `weight = derive_hierarchical_weights(rules, c(age = 2))`: `age` is
+  only marked if there is no other solution, see
+  [`derive_hierarchical_weights()`](derive_hierarchical_weights.md).
+
 Variables that you do not mention have weight 1. See
 [`expand_weights()`](expand_weights.md) for other possibilities, such as
 different weights per record.

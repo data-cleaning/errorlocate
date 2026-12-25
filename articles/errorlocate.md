@@ -267,7 +267,7 @@ be restricted with the argument `timeout`:
 le <- locate_errors(d, rules, timeout=30)
 # duration is in seconds.
 le$duration
-#> [1] 0.001956940 0.001558542 0.000000000 0.001249790
+#> [1] 0.0016710758 0.0011370182 0.0000000000 0.0009953976
 ```
 
 ### Using several processors

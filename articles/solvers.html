@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,8 +33,10 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
+<li><a class="dropdown-item" href="../articles/artic.html">From errors to clean data: the steps of ARTIC</a></li>
+    <li><a class="dropdown-item" href="../articles/inspect_mip.html">Inspecting the errorlocate Mixed Integer Program</a></li>
     <li><a class="dropdown-item" href="../articles/solvers.html">Choosing a solver: lpSolve or HiGHS</a></li>
+    <li><a class="dropdown-item" href="../articles/weights.html">Choosing weights</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -74,8 +76,9 @@ two:</p>
 <strong>lpSolve</strong>, from package <code>lpSolveAPI</code>. This
 is the default and is always installed.</li>
 <li>
-<strong>HiGHS</strong>, from package <code>highs</code>. This is
-optional: <code>install.packages("highs")</code>.</li>
+<strong>HiGHS</strong> <span class="citation">(Huangfu and Hall
+2018)</span>, from package <code>highs</code> <span class="citation">(Schwendinger et al. 2026)</span>. This is optional:
+<code>install.packages("highs")</code>.</li>
 </ul>
 <p>In short:</p>
 <table class="table">
@@ -575,6 +578,21 @@ for the difficult ones:</p>
 processes at the same time, using <code>lpSolveAPI</code> 5.5.2.0.17.15
 and <code>highs</code> 1.15.1.2, each solving with one thread. The
 script is <a href="https://github.com/data-cleaning/errorlocate/blob/master/examples/solver_benchmark.R" class="external-link"><code>examples/solver_benchmark.R</code></a>.</p>
+</div>
+<div class="section level2 unnumbered">
+<h2 class="unnumbered" id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
+</h2>
+<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="ref-huangfu2018" class="csl-entry">
+Huangfu, Qi, and J. A. Julian Hall. 2018. <span>“Parallelizing the Dual
+Revised Simplex Method.”</span> <em>Mathematical Programming
+Computation</em> 10 (1): 119–42. <a href="https://doi.org/10.1007/s12532-017-0130-5" class="external-link">https://doi.org/10.1007/s12532-017-0130-5</a>.
+</div>
+<div id="ref-schwendinger2026highs" class="csl-entry">
+Schwendinger, Florian, Balasubramanian Narasimhan, and Dirk Schumacher.
+2026. <em>Highs: <span>HiGHS</span> Optimization Solver</em>. <a href="https://doi.org/10.32614/CRAN.package.highs" class="external-link">https://doi.org/10.32614/CRAN.package.highs</a>.
+</div>
+</div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -1,5 +1,30 @@
 # Changelog
 
+## errorlocate 1.5.0
+
+- [`derive_hierarchical_weights()`](../reference/derive_hierarchical_weights.md)
+  turns the reliability of variables (levels 1, 2, …) into weights. A
+  reliable variable is only marked as an error when changing less
+  reliable variables does not help. The reliability levels are those of
+  ARTIC, a procedure of Istat (Filippini and Toti, 2026).
+
+- [`impute_donor()`](../reference/impute_donor.md) fills in missing
+  values with the values of a similar record without errors, such that
+  the result satisfies the rules. It follows the imputation phase of
+  ARTIC and is meant for categorical data.
+
+- [`weight_from_prob()`](../reference/weight_from_prob.md) turns the
+  probability of an error into a weight.
+
+- [`check_weights()`](../reference/check_weights.md) shows what your
+  weights mean for a set of rules.
+
+- New vignettes:
+  [`vignette("weights", package = "errorlocate")`](../articles/weights.md)
+  on choosing weights and
+  [`vignette("artic", package = "errorlocate")`](../articles/artic.md)
+  on the steps of ARTIC.
+
 ## errorlocate 1.4.0
 
 - Parallel processing uses package `mirai` (optional). `Ncpus = 4`

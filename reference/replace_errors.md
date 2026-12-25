@@ -113,11 +113,12 @@ warning. In that case use the second way and look at `le$outcome` first.
 
 ## What to do next
 
-The new `NA` values can be filled in (imputed), for example with the
-packages `deductive` and `simputation`. When you impute, take your rules
-into account, or check the data again afterwards with
-[`validate::confront()`](https://rdrr.io/pkg/validate/man/confront.html).
-An imputed value can also break a rule.
+The new `NA` values can be filled in (imputed). For categorical data use
+[`impute_donor()`](impute_donor.md): it takes your rules into account.
+For numbers you can use the packages `deductive` and `simputation`.
+Check the data again afterwards with
+[`validate::confront()`](https://rdrr.io/pkg/validate/man/confront.html),
+because an imputed value can also break a rule.
 
 ## See also
 

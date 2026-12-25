@@ -10,6 +10,10 @@
 - [`MipRules-class`](MipRules-class.md) [`miprules`](MipRules-class.md)
   : Rules as a mixed integer problem
 - [`add_noise()`](add_noise.md) : Add a little noise to weights
+- [`check_weights()`](check_weights.md) : Check weights before you use
+  them
+- [`derive_hierarchical_weights()`](derive_hierarchical_weights.md) :
+  Derive weights from the reliability of variables
 - [`errorlocate`](errorlocate-package.md)
   [`errorlocate-package`](errorlocate-package.md) : Find errors in data
   given a set of validation rules
@@ -20,6 +24,8 @@
   removed
 - [`expand_weights()`](expand_weights.md) : Tell which variables you
   trust
+- [`impute_donor()`](impute_donor.md) : Fill in missing values with
+  values of a similar record
 - [`inspect_mip()`](inspect_mip.md) : Look inside the problem for one
   record
 - [`is_categorical()`](is_categorical.md) : Which rules are categorical?
@@ -29,3 +35,5 @@
 - [`replace_errors()`](replace_errors.md) : Replace errors with NA
 - [`solver_lpsolve()`](solver_lpsolve.md)
   [`solver_highs()`](solver_lpsolve.md) : Choose and tune a solver
+- [`weight_from_prob()`](weight_from_prob.md) : Derive weights from the
+  probability of an error
