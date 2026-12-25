@@ -269,7 +269,7 @@ restricted using the argument `timeout` (s).
 le <- locate_errors(d, rules, timeout=30)
 # duration is in seconds.
 le$duration
-#> [1] 0.004271269 0.001622438 0.000000000 0.001246452
+#> [1] 0.0031037331 0.0009212494 0.0000000000 0.0006675720
 ```
 
 ### Choosing a solver
