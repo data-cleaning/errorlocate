@@ -48,28 +48,43 @@
 #' The time needed increases with the number of connected rules and with the number of errors in a
 #' record. You can:
 #'
-#' - use several processors, e.g. `Ncpus = 4`. This divides the records over 4 R processes.
+#' - use several processors, e.g. `Ncpus = 4`, see the next section.
 #' - try another solver: `solver = "highs"`, see [solver_lpsolve()].
 #' - set a lower `timeout`. The best solution found so far is then used, but there may be a better
 #'   one.
 #'
 #' `le$duration` contains the number of seconds for each record.
 #'
-#' For more control over parallel processing use `cl`. It accepts a cluster made with
-#' [parallel::makeCluster()], which you can reuse for several calls. On macOS and Linux it can also
-#' be a number: the R process is then copied with [parallel::mclapply()].
+#' @section Using several processors:
+#'
+#' The records can be divided over several R processes, called workers. This needs package `mirai`:
+#' `install.packages("mirai")`. There are two ways:
+#'
+#' - `locate_errors(data, rules, Ncpus = 4)` starts 4 workers and stops them afterwards. This is the
+#'   easiest way.
+#' - `mirai::daemons(4)` starts workers that you can use for several calls. `locate_errors()` uses
+#'   them automatically. Stop them with `mirai::daemons(0)`. The workers can also be on other
+#'   computers, see `?mirai::daemons`.
+#'
+#' Starting workers takes about a second, so it only pays off when one processor needs more than a few
+#' seconds. The workers need the same version of `errorlocate` as your session.
+#'
+#' The result is the same for each number of workers. If a worker fails for a record, the other
+#' records are still processed. The failed record gets the outcome `"error"`, with a warning.
 #'
 #' @param data `data.frame` with the data to be checked.
 #' @param x rules made with [validate::validator()]. Linear, categorical and conditional rules can
 #' be used, see [is_linear()] for an explanation. Advanced: an `ErrorLocalizer` object.
 #' @param weight optional, how much you trust each variable, e.g. `c(age = 2, income = 1)`. See
-#' section "Weights" and [expand_weights()].
+#' section "Which variables do you trust?" and [expand_weights()].
 #' @param ref not supported yet: gives an error when it is used.
 #' @param ... advanced settings: `add_noise = FALSE` switches off the random choice between equally
 #' good solutions. Setting lpSolve options here is deprecated, use `solver = solver_lpsolve(...)`.
-#' @param cl optional, a cluster or a number of processes. See section "When it takes too long".
-#' @param Ncpus number of processors to use. The default is `getOption("Ncpus", 1)`: 1, unless you
-#' have changed this option. It is ignored when `cl` is given.
+#' @param cl deprecated, use `Ncpus` or `mirai::daemons()`. A cluster made with
+#' [parallel::makeCluster()], or a number of processes for [parallel::mclapply()].
+#' @param Ncpus number of processors to use. By default the workers that you started with
+#' `mirai::daemons()` are used, and otherwise one processor. Use `options(errorlocate.ncpus = 4)` to
+#' change the default. See section "Using several processors".
 #' @param timeout maximum number of seconds for one record, default 60. Use `Inf` for no limit.
 #' lpSolve checks the time only now and then, so it can take slightly longer.
 #' @param solver the solver to use: `"lpsolve"` (default), `"highs"`, or a solver with options, see
@@ -83,7 +98,7 @@
 #' @export
 setGeneric("locate_errors", function(
   data, x, ..., cl = NULL,
-  Ncpus = getOption("Ncpus", 1), timeout = 60,
+  Ncpus = getOption("errorlocate.ncpus"), timeout = 60,
   solver = "lpsolve"
 ){
   standardGeneric("locate_errors")
@@ -94,7 +109,7 @@ setGeneric("locate_errors", function(
 setMethod('locate_errors', signature = c("data.frame", "validator"),
   function(
     data, x, weight=NULL, ref=NULL, ..., cl = NULL,
-    Ncpus = getOption("Ncpus", 1), timeout=60,
+    Ncpus = getOption("errorlocate.ncpus"), timeout=60,
     solver = "lpsolve"
   ){
     fh <- fh_localizer(x)
@@ -111,7 +126,7 @@ setMethod('locate_errors', signature = c("data.frame", "validator"),
 setMethod('locate_errors', signature = c("data.frame", "ErrorLocalizer"),
   function(
     data, x, weight=NULL, ref=NULL, ..., cl = NULL,
-    Ncpus = getOption("Ncpus", 1), timeout=60,
+    Ncpus = getOption("errorlocate.ncpus"), timeout=60,
     solver = "lpsolve"
   ){
     check_ref(ref)

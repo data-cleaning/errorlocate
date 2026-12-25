@@ -13,7 +13,7 @@ replace_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   value = c("NA", "suggestion")
 )
 
@@ -23,7 +23,7 @@ replace_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   value = c("NA", "suggestion")
 )
 
@@ -33,7 +33,7 @@ replace_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   value = c("NA", "suggestion")
 )
 
@@ -43,7 +43,7 @@ replace_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = 1,
+  Ncpus = NULL,
   value = c("NA", "suggestion")
 )
 }
@@ -57,7 +57,7 @@ replace_errors(
 \item{...}{passed on to \code{\link[=locate_errors]{locate_errors()}}, e.g. \code{weight}, \code{timeout} or \code{solver}. Not used when
 \code{x} is the result of \code{\link[=locate_errors]{locate_errors()}}.}
 
-\item{cl}{optional, a cluster or a number of processes, see \code{\link[=locate_errors]{locate_errors()}}.}
+\item{cl}{deprecated, use \code{Ncpus}, see \code{\link[=locate_errors]{locate_errors()}}.}
 
 \item{Ncpus}{number of processors to use, see \code{\link[=locate_errors]{locate_errors()}}.}
 

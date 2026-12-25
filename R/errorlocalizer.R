@@ -24,7 +24,7 @@ setRefClass("ErrorLocalizer",
     initialize  = function(...){
       stop("Abstract class: not implemented. Please use an inherited class")
     },
-    locate = function(data, ref=NULL, ..., cl = NULL, Ncpus = getOption("Ncpus", 1),timeout=60){
+    locate = function(data, ref=NULL, ..., cl = NULL, Ncpus = getOption("errorlocate.ncpus"), timeout=60){
       stop("Implement locate on subclass of ErrorLocalizer")
     }
   )
@@ -49,7 +49,6 @@ setRefClass("ErrorLocalizer",
 #'
 #' @include MipRules.R
 #' @exportClass FHLocalizer
-#' @import parallel
 fh_localizer <-
   setRefClass("FHLocalizer",
     contains="ErrorLocalizer",
@@ -65,7 +64,7 @@ fh_localizer <-
         data, weight=NULL, add_noise = TRUE, ...,
         cl = NULL,
         n = 10,
-        Ncpus = getOption("Ncpus", 1),
+        Ncpus = getOption("errorlocate.ncpus"),
         timeout=60,
         solver = "lpsolve"
       ){
@@ -100,6 +99,7 @@ fh_localizer <-
         })
 
         sols <- solve_records(records, mip, timeout = timeout, cl = cl, Ncpus = Ncpus)
+        dump_unsolved(sols, records, mip)
         res <- collect_solutions(sols, data)
         adapt <- res$adapt
 
@@ -182,117 +182,78 @@ find_invalid <- function(data, rules){
   which((agg$nfail + agg$nNA) > 0)
 }
 
-# Solve the mip problem of one record.
+# Solve the mip problem of one record, in this process or on a worker (see parallel.R).
 # `record` is a list with the `row` number, the `values` and the `weight` of the variables.
+#
+# Warnings on a worker are lost, so these are part of the result: see `collect_solutions()`.
 solve_record <- function(record, mip, timeout){
   start <- Sys.time()
+  messages <- character()
+  sol <- tryCatch(
+    withCallingHandlers(
+      solve_with_retry(record, mip, timeout, start),
+      warning = function(w){
+        messages <<- c(messages, conditionMessage(w))
+        invokeRestart("muffleWarning")
+      }
+    ),
+    error = function(e) failed_record(record, conditionMessage(e))
+  )
+  sol$row <- record$row
+  sol$duration <- seconds_since(start)
+  sol$warnings <- c(messages, sol$warnings)
+  # the solver object uses a lot of memory and can not be sent between processes
+  sol$lp <- NULL
+  sol
+}
 
-  el <- tryCatch({
-    mip$set_values(record$values, record$weight, add_noise = FALSE)
-    mip$execute(timeout = timeout)
-  }, error = function(e){
-    list(solution = FALSE, outcome = "error", s = NA_integer_, adapt = logical())
-  })
+solve_with_retry <- function(record, mip, timeout, start){
+  mip$set_values(record$values, record$weight, add_noise = FALSE)
+  sol <- mip$execute(timeout = timeout)
 
   # No solution may be due to numerical instability: try again with other settings, but within
   # the time limit for this record.
   time_left <- remaining_time(timeout, seconds_since(start))
-  if (!el$solution && el$outcome != "timeout" && time_left > 0){
-    alternative <- alternative_solver(mip$solver, record$row)
-    if (!is.null(alternative)){
-      original <- mip$solver
-      mip$solver <- alternative
-      el <- mip$execute(timeout = time_left)
-      mip$solver <- original # `mip` is also used for the next record
+  if (sol$solution || sol$outcome == "timeout" || time_left == 0){
+    return(sol)
+  }
+  alternative <- alternative_solver(mip$solver, record$row)
+  if (is.null(alternative)){
+    return(sol)
+  }
+  original <- mip$solver
+  on.exit(mip$solver <- original) # `mip` is also used for the next record
+  mip$solver <- alternative
+  mip$execute(timeout = time_left)
+}
+
+# The result of a record for which the solver, or the worker, gave an error
+failed_record <- function(record, message){
+  list(
+    row      = record$row,
+    solution = FALSE,
+    outcome  = "error",
+    s        = NA_integer_,
+    adapt    = logical(),
+    duration = NA_real_,
+    warnings = paste0("Record ", record$row, ": ", message)
+  )
+}
+
+# Write the problem of each record without a solution to a file, so it can be inspected.
+dump_unsolved <- function(sols, records, mip){
+  for (i in which(!vapply(sols, function(sol) sol$solution, TRUE))){
+    record <- records[[i]]
+    path <- file.path(tempdir(), paste0("no_solution_record_", record$row, ".mps"))
+    is_written <- tryCatch({
+      mip$set_values(record$values, record$weight, add_noise = FALSE)
+      mip$write_lp(path, type = "mps")
+      TRUE
+    }, error = function(e) FALSE)
+    if (is_written){
+      warning("dumping lp problem for record ", record$row, " in '", path, "'", call. = FALSE)
     }
   }
-
-  if (!el$solution){
-    dump_path <- file.path(tempdir(), paste0("no_solution_record_", record$row, ".mps"))
-    mip$write_lp(dump_path, type = "mps")
-    warning(
-      "dumping lp problem for record ", record$row,
-      " in '", dump_path, "'",
-      call. = FALSE
-    )
-  }
-
-  # the solver object uses a lot of memory and can not be sent between processes
-  el$lp <- NULL
-  el$duration <- seconds_since(start)
-  el$row <- record$row
-  el
-}
-
-# Solve all records: sequentially, by forking (`cl` is a number) or on a cluster.
-solve_records <- function(records, mip, ..., cl = NULL, Ncpus = 1){
-  Ncpus <- min(Ncpus, length(records))
-  if (is.null(cl) && Ncpus > 1){
-    cl <- parallel::makeCluster(Ncpus, setup_strategy = "sequential")
-    on.exit(parallel::stopCluster(cl))
-  }
-
-  if (is.null(cl)){
-    return(solve_sequential(records, mip, ...))
-  }
-
-  if (is.numeric(cl)){
-    message("starting parallel: ", cl, " cores (non-Windows)")
-    return(parallel::mclapply(records, solve_record, mip = mip, ..., mc.cores = cl))
-  }
-
-  if (!inherits(cl, "cluster")){
-    stop("`cl` should be a number or a cluster, see `parallel::makeCluster()`.", call. = FALSE)
-  }
-  message("Setting up ", class(cl)[1], " job with ", length(cl)," nodes")
-  parallel::clusterEvalQ(cl, library(errorlocate))
-  # sending the mip object is slow, so do that once per worker and not for each record
-  parallel::clusterCall(cl, set_worker_job, mip = mip, ...)
-  message("Starting cluster job...")
-  # one record at a time, so a slow record does not hold up others
-  sols <- parallel::parLapplyLB(cl, records, solve_worker_record, chunk.size = 1)
-  parallel::clusterCall(cl, clear_worker_job)
-  sols
-}
-
-# The mip object and solver options on a worker, used for all records it processes.
-worker <- new.env(parent = emptyenv())
-
-set_worker_job <- function(...){
-  worker$job <- list(...)
-  invisible()
-}
-
-clear_worker_job <- function(){
-  worker$job <- NULL
-  invisible()
-}
-
-solve_worker_record <- function(record){
-  do.call(solve_record, c(list(record), worker$job))
-}
-
-# shows a progress bar in an interactive session
-solve_sequential <- function(records, mip, ...){
-  progress <- function(i) NULL
-  if (interactive() && length(records) > 0){
-    pb <- utils::txtProgressBar(min = 0, max = length(records), style = 3)
-    on.exit(close(pb))
-    last_update <- Sys.time()
-    progress <- function(i){
-      # updating is slow, so once a second is enough
-      if (seconds_since(last_update) > 1 || i == length(records)){
-        utils::setTxtProgressBar(pb, i)
-        last_update <<- Sys.time()
-      }
-    }
-  }
-
-  lapply(seq_along(records), function(i){
-    el <- solve_record(records[[i]], mip = mip, ...)
-    progress(i)
-    el
-  })
 }
 
 # Combine the solutions of the invalid records into results for all records of `data`.
@@ -310,6 +271,9 @@ collect_solutions <- function(sols, data){
   )
 
   for (sol in sols){
+    for (message in sol$warnings){
+      warning(message, call. = FALSE)
+    }
     r <- sol$row
     adapt[r, names(sol$adapt)] <- sol$adapt
     duration[r] <- sol$duration

@@ -31,7 +31,7 @@
 #' @param ref not supported yet: gives an error when it is used.
 #' @param ... passed on to [locate_errors()], e.g. `weight`, `timeout` or `solver`. Not used when
 #' `x` is the result of [locate_errors()].
-#' @param cl optional, a cluster or a number of processes, see [locate_errors()].
+#' @param cl deprecated, use `Ncpus`, see [locate_errors()].
 #' @param Ncpus number of processors to use, see [locate_errors()].
 #' @param value only `"NA"` can be used: errors are replaced with `NA`. `"suggestion"` is not
 #' supported yet.
@@ -45,7 +45,7 @@ setGeneric("replace_errors", function(
   x,
   ref=NULL, ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   value = c("NA", "suggestion")
 ){
   standardGeneric("replace_errors")
@@ -56,7 +56,7 @@ setGeneric("replace_errors", function(
 setMethod('replace_errors', c("data.frame", "validator"),
   function(
     data, x, ref=NULL, ..., cl = NULL,
-    Ncpus = getOption("Ncpus", 1),
+    Ncpus = getOption("errorlocate.ncpus"),
     value = c("NA", "suggestion")
   ){
     check_ref(ref)
@@ -74,7 +74,7 @@ setMethod('replace_errors', c("data.frame", "ErrorLocalizer"),
     ref = NULL,
     ...,
     cl = NULL,
-    Ncpus = getOption("Ncpus", 1),
+    Ncpus = getOption("errorlocate.ncpus"),
     value = c("NA", "suggestion")
   ){
     check_ref(ref)
@@ -91,7 +91,7 @@ setMethod('replace_errors', c("data.frame", "errorlocation"),
     data, x,
     ref = NULL, ...,
     cl = NULL,  # not used...
-    Ncpus = 1,  # not used
+    Ncpus = NULL,  # not used
     value = c("NA", "suggestion")
   ){
       check_ref(ref)

@@ -4,7 +4,7 @@
 #   Rscript examples/solver_benchmark.R
 
 library(errorlocate)
-options(Ncpus = 1)
+options(errorlocate.ncpus = 1)
 
 TIMEOUT <- 10 # seconds per record
 N_RECORDS <- 8

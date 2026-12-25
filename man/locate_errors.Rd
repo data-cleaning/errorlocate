@@ -11,7 +11,7 @@ locate_errors(
   x,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   timeout = 60,
   solver = "lpsolve"
 )
@@ -23,7 +23,7 @@ locate_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   timeout = 60,
   solver = "lpsolve"
 )
@@ -35,7 +35,7 @@ locate_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   timeout = 60,
   solver = "lpsolve"
 )
@@ -49,10 +49,12 @@ be used, see \code{\link[=is_linear]{is_linear()}} for an explanation. Advanced:
 \item{...}{advanced settings: \code{add_noise = FALSE} switches off the random choice between equally
 good solutions. Setting lpSolve options here is deprecated, use \code{solver = solver_lpsolve(...)}.}
 
-\item{cl}{optional, a cluster or a number of processes. See section "When it takes too long".}
+\item{cl}{deprecated, use \code{Ncpus} or \code{mirai::daemons()}. A cluster made with
+\code{\link[parallel:makeCluster]{parallel::makeCluster()}}, or a number of processes for \code{\link[parallel:mclapply]{parallel::mclapply()}}.}
 
-\item{Ncpus}{number of processors to use. The default is \code{getOption("Ncpus", 1)}: 1, unless you
-have changed this option. It is ignored when \code{cl} is given.}
+\item{Ncpus}{number of processors to use. By default the workers that you started with
+\code{mirai::daemons()} are used, and otherwise one processor. Use \code{options(errorlocate.ncpus = 4)} to
+change the default. See section "Using several processors".}
 
 \item{timeout}{maximum number of seconds for one record, default 60. Use \code{Inf} for no limit.
 lpSolve checks the time only now and then, so it can take slightly longer.}
@@ -61,7 +63,7 @@ lpSolve checks the time only now and then, so it can take slightly longer.}
 \code{\link[=solver_lpsolve]{solver_lpsolve()}}. For most data the default is fine.}
 
 \item{weight}{optional, how much you trust each variable, e.g. \code{c(age = 2, income = 1)}. See
-section "Weights" and \code{\link[=expand_weights]{expand_weights()}}.}
+section "Which variables do you trust?" and \code{\link[=expand_weights]{expand_weights()}}.}
 
 \item{ref}{not supported yet: gives an error when it is used.}
 }
@@ -128,17 +130,33 @@ result does not depend on the number of processors.
 The time needed increases with the number of connected rules and with the number of errors in a
 record. You can:
 \itemize{
-\item use several processors, e.g. \code{Ncpus = 4}. This divides the records over 4 R processes.
+\item use several processors, e.g. \code{Ncpus = 4}, see the next section.
 \item try another solver: \code{solver = "highs"}, see \code{\link[=solver_lpsolve]{solver_lpsolve()}}.
 \item set a lower \code{timeout}. The best solution found so far is then used, but there may be a better
 one.
 }
 
 \code{le$duration} contains the number of seconds for each record.
+}
 
-For more control over parallel processing use \code{cl}. It accepts a cluster made with
-\code{\link[parallel:makeCluster]{parallel::makeCluster()}}, which you can reuse for several calls. On macOS and Linux it can also
-be a number: the R process is then copied with \code{\link[parallel:mclapply]{parallel::mclapply()}}.
+\section{Using several processors}{
+
+
+The records can be divided over several R processes, called workers. This needs package \code{mirai}:
+\code{install.packages("mirai")}. There are two ways:
+\itemize{
+\item \code{locate_errors(data, rules, Ncpus = 4)} starts 4 workers and stops them afterwards. This is the
+easiest way.
+\item \code{mirai::daemons(4)} starts workers that you can use for several calls. \code{locate_errors()} uses
+them automatically. Stop them with \code{mirai::daemons(0)}. The workers can also be on other
+computers, see \code{?mirai::daemons}.
+}
+
+Starting workers takes about a second, so it only pays off when one processor needs more than a few
+seconds. The workers need the same version of \code{errorlocate} as your session.
+
+The result is the same for each number of workers. If a worker fails for a record, the other
+records are still processed. The failed record gets the outcome \code{"error"}, with a warning.
 }
 
 \examples{

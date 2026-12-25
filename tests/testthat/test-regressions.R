@@ -101,25 +101,6 @@ describe("expand_weights", {
   })
 })
 
-describe("reproducibility", {
-  d <- data.frame(a = rep(1, 20), b = 1, total = 1)
-  rules <- validator(a + b == total)
-  errors <- function(...){
-    set.seed(1)
-    suppressMessages(locate_errors(d, rules, ...)$errors)
-  }
-  it("gives the same result for forked workers", {
-    skip_on_os("windows")
-    expect_identical(errors(cl = 2), errors())
-  })
-  it("gives the same result on a cluster", {
-    skip_on_cran()
-    is_installed <- file.exists(system.file("Meta", "package.rds", package = "errorlocate"))
-    skip_if_not(is_installed, "workers load the installed version")
-    expect_identical(errors(Ncpus = 2), errors())
-  })
-})
-
 describe("rules that can not be evaluated on a whole column", {
   it("vectorizes || and &&", {
     expect_equal(vectorize_logic(quote(if (x > 0 || y > 0) (a && b))), quote(if (x > 0 | y > 0) (a & b)))

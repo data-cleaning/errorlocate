@@ -12,7 +12,7 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
 )
-options(Ncpus = 1)
+options(errorlocate.ncpus = 1)
 has_highs <- requireNamespace("highs", quietly = TRUE)
 ```
 

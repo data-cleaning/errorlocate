@@ -1,3 +1,22 @@
+# errorlocate 1.4.0
+
+* Parallel processing uses package `mirai` (optional). `Ncpus = 4` starts 4 workers for one call. Workers that are
+started with `mirai::daemons()` are used automatically and can be reused for several calls, also on other computers.
+Without `mirai`, `Ncpus` still works by using package `parallel`.
+
+* The default of `Ncpus` is no longer taken from `getOption("Ncpus")`, which is meant for `install.packages()`. If you
+have set that option `locate_errors()` now uses one processor. Use `options(errorlocate.ncpus = 4)` instead.
+
+* Argument `cl` is deprecated. It still works, but gives a warning.
+
+* A record that fails, or a worker that stops, no longer stops the processing of the other records. The failed record
+has the outcome `"error"`.
+
+* Warnings for a record, and the files of problems that could not be solved, are no longer lost in parallel
+processing.
+
+* `set.seed()` followed by several calls gives the same results for sequential and parallel processing.
+
 # errorlocate 1.3.0
 
 * A second solver: `locate_errors(data, rules, solver = "highs")` uses HiGHS (package `highs`, optional).
