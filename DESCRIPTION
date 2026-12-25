@@ -1,7 +1,7 @@
 Package: errorlocate
 Type: Package
 Title: Locate Errors with Validation Rules
-Version: 1.4.0
+Version: 1.5.0
 Authors@R: c(person("Edwin", "de Jonge", email = "edwindjonge@gmail.com", role = c("aut", "cre"), comment=c(ORCID="0000-0002-6580-4718")),
              person("Mark", "van der Loo", email = "mark.vanderloo@gmail.com", role = c("aut")))
 Description: Errors in data can be located and removed using validation rules from package 
@@ -37,6 +37,7 @@ Collate:
     'errorlocation.R'
     'expand_weights.R'
     'expr_manip.R'
+    'impute_donor.R'
     'inspect_mip.R'
     'linear.R'
     'locate-errors.R'
@@ -50,6 +51,7 @@ Collate:
     'solver_highs.R'
     'solver_lpsolve.R'
     'utils.R'
+    'weights.R'
 VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.2

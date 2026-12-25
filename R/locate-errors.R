@@ -30,6 +30,8 @@
 #'
 #' - `weight = c(age = 2, income = 1)`: `age` is more reliable, so `income` is marked first.
 #' - `weight = c(age = Inf)`: `age` is certainly correct and is never marked.
+#' - `weight = derive_hierarchical_weights(rules, c(age = 2))`: `age` is only marked if there is no
+#'   other solution, see [derive_hierarchical_weights()].
 #'
 #' Variables that you do not mention have weight 1. See [expand_weights()] for other possibilities,
 #' such as different weights per record.

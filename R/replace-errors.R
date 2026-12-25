@@ -22,9 +22,10 @@
 #'
 #' @section What to do next:
 #'
-#' The new `NA` values can be filled in (imputed), for example with the packages `deductive` and
-#' `simputation`. When you impute, take your rules into account, or check the data again afterwards
-#' with [validate::confront()]. An imputed value can also break a rule.
+#' The new `NA` values can be filled in (imputed). For categorical data use [impute_donor()]: it takes
+#' your rules into account. For numbers you can use the packages `deductive` and `simputation`. Check
+#' the data again afterwards with [validate::confront()], because an imputed value can also break a
+#' rule.
 #'
 #' @param data `data.frame` with the data to be checked.
 #' @param x rules made with [validate::validator()], or the result of [locate_errors()].

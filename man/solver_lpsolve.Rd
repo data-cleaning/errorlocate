@@ -102,6 +102,13 @@ if (requireNamespace("highs", quietly = TRUE)){
   print(le$outcome)
 }
 }
+\references{
+HiGHS: Q. Huangfu and J.A.J. Hall (2018) Parallelizing the dual revised simplex method. Mathematical
+Programming Computation, 10(1), 119-142. \doi{10.1007/s12532-017-0130-5}
+
+F. Schwendinger, B. Narasimhan and D. Schumacher (2026) highs: 'HiGHS' Optimization Solver. R
+package. \doi{10.32614/CRAN.package.highs}
+}
 \seealso{
 Other error finding:
 \code{\link{errorlocation-class}},

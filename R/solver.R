@@ -51,6 +51,12 @@
 #' [lpSolveAPI::lp.control.options()] for lpSolve and `highs::highs_available_solver_options()` for
 #' HiGHS.
 #' @return a `solver` object, to be used as the argument `solver`. Print it to see its options.
+#' @references
+#' HiGHS: Q. Huangfu and J.A.J. Hall (2018) Parallelizing the dual revised simplex method. Mathematical
+#' Programming Computation, 10(1), 119-142. \doi{10.1007/s12532-017-0130-5}
+#'
+#' F. Schwendinger, B. Narasimhan and D. Schumacher (2026) highs: 'HiGHS' Optimization Solver. R
+#' package. \doi{10.32614/CRAN.package.highs}
 #' @example examples/solver.R
 #' @family error finding
 #' @export

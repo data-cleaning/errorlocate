@@ -5,6 +5,7 @@ vignette: >
   %\VignetteIndexEntry{Choosing a solver: lpSolve or HiGHS}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
+bibliography: references.bib
 ---
 
 ```{r, include = FALSE}
@@ -20,7 +21,7 @@ has_highs <- requireNamespace("highs", quietly = TRUE)
 You can choose between two: 
 
 - **lpSolve**, from package `lpSolveAPI`. This is the default and is always installed.
-- **HiGHS**, from package `highs`. This is optional: `install.packages("highs")`.
+- **HiGHS** [@huangfu2018], from package `highs` [@schwendinger2026highs]. This is optional: `install.packages("highs")`.
 
 In short:
 
@@ -251,3 +252,5 @@ errors[difficult, ] <- le_difficult$errors
 The times were measured on a Mac mini (M1, 8 cores), with several processes at the same time, using `lpSolveAPI` 
 5.5.2.0.17.15 and `highs` 1.15.1.2, each solving with one thread. The script is
 [`examples/solver_benchmark.R`](https://github.com/data-cleaning/errorlocate/blob/master/examples/solver_benchmark.R).
+
+## References

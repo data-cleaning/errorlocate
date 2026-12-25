@@ -96,9 +96,10 @@ look at \code{le$outcome} first.
 \section{What to do next}{
 
 
-The new \code{NA} values can be filled in (imputed), for example with the packages \code{deductive} and
-\code{simputation}. When you impute, take your rules into account, or check the data again afterwards
-with \code{\link[validate:confront]{validate::confront()}}. An imputed value can also break a rule.
+The new \code{NA} values can be filled in (imputed). For categorical data use \code{\link[=impute_donor]{impute_donor()}}: it takes
+your rules into account. For numbers you can use the packages \code{deductive} and \code{simputation}. Check
+the data again afterwards with \code{\link[validate:confront]{validate::confront()}}, because an imputed value can also break a
+rule.
 }
 
 \examples{

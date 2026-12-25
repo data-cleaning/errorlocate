@@ -26,7 +26,8 @@
 #' 1. Write down the rules for your data with [validate::validator()].
 #' 2. Find the errors with [locate_errors()].
 #' 3. Replace the errors by `NA` with [replace_errors()].
-#' 4. Fill in the missing values with an imputation method, for example from package `simputation`.
+#' 4. Fill in the missing values, for example with [impute_donor()] for categorical data, or with
+#'    package `simputation`.
 #'
 #' `vignette("errorlocate", package = "errorlocate")` shows these steps with an example.
 #'
@@ -64,4 +65,10 @@
 #'  lp_solve and Kjell Konis. (2011). lpSolveAPI: R Interface for
 #'  lp_solve version 5.5.2.0. R package version 5.5.2.0-5.
 #'  http://CRAN.R-project.org/package=lpSolveAPI
+#'
+#'  Q. Huangfu and J.A.J. Hall (2018) Parallelizing the dual revised simplex method. Mathematical
+#'  Programming Computation, 10(1), 119-142. \doi{10.1007/s12532-017-0130-5}
+#'
+#'  F. Schwendinger, B. Narasimhan and D. Schumacher (2026) highs: 'HiGHS' Optimization Solver. R
+#'  package. \doi{10.32614/CRAN.package.highs}
 "_PACKAGE"

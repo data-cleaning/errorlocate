@@ -107,6 +107,8 @@ By default all variables are equally likely to be wrong. With \code{weight} you 
 \itemize{
 \item \code{weight = c(age = 2, income = 1)}: \code{age} is more reliable, so \code{income} is marked first.
 \item \code{weight = c(age = Inf)}: \code{age} is certainly correct and is never marked.
+\item \code{weight = derive_hierarchical_weights(rules, c(age = 2))}: \code{age} is only marked if there is no
+other solution, see \code{\link[=derive_hierarchical_weights]{derive_hierarchical_weights()}}.
 }
 
 Variables that you do not mention have weight 1. See \code{\link[=expand_weights]{expand_weights()}} for other possibilities,

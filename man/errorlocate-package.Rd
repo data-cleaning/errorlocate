@@ -37,7 +37,8 @@ If you trust some variables more than others, you can give them a higher \emph{w
 \item Write down the rules for your data with \code{\link[validate:validator]{validate::validator()}}.
 \item Find the errors with \code{\link[=locate_errors]{locate_errors()}}.
 \item Replace the errors by \code{NA} with \code{\link[=replace_errors]{replace_errors()}}.
-\item Fill in the missing values with an imputation method, for example from package \code{simputation}.
+\item Fill in the missing values, for example with \code{\link[=impute_donor]{impute_donor()}} for categorical data, or with
+package \code{simputation}.
 }
 
 \code{vignette("errorlocate", package = "errorlocate")} shows these steps with an example.
@@ -78,6 +79,12 @@ editrules.
 lp_solve and Kjell Konis. (2011). lpSolveAPI: R Interface for
 lp_solve version 5.5.2.0. R package version 5.5.2.0-5.
 http://CRAN.R-project.org/package=lpSolveAPI
+
+Q. Huangfu and J.A.J. Hall (2018) Parallelizing the dual revised simplex method. Mathematical
+Programming Computation, 10(1), 119-142. \doi{10.1007/s12532-017-0130-5}
+
+F. Schwendinger, B. Narasimhan and D. Schumacher (2026) highs: 'HiGHS' Optimization Solver. R
+package. \doi{10.32614/CRAN.package.highs}
 }
 \seealso{
 Useful links:
