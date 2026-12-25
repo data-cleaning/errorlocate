@@ -255,13 +255,11 @@ weights together with the records and supplying the noisy weights to
 
 ## Performance / Parallelisation
 
-`locate_errors` solves a mixed integer problem. When the number of
-interactions between validation rules is large, finding an optimal
-solution can become computationally intensive. Both `locate_errors` as
-well as `replace_errors` have a parallization option: `Ncpus` making use
-of multiple processors. The `$duration` (s) property of each solution
-indicates the time spent to find a solution for each record. This can be
-restricted using the argument `timeout` (s).
+`locate_errors` solves a mixed integer problem for each invalid record.
+When the number of interactions between validation rules is large,
+finding an optimal solution can become computationally intensive.
+`$duration` is the time in seconds that was spent on each record. It can
+be restricted with the argument `timeout`:
 
 ``` r
 
@@ -269,7 +267,30 @@ restricted using the argument `timeout` (s).
 le <- locate_errors(d, rules, timeout=30)
 # duration is in seconds.
 le$duration
-#> [1] 0.0031037331 0.0009212494 0.0000000000 0.0006675720
+#> [1] 0.001956940 0.001558542 0.000000000 0.001249790
+```
+
+### Using several processors
+
+The records can be divided over several R processes (“workers”). This
+needs package `mirai`. The easiest way is:
+
+``` r
+
+le <- locate_errors(d, rules, Ncpus = 4)
+```
+
+This starts 4 workers and stops them afterwards. Starting them takes
+about a second, so it only pays off when sequential processing takes
+longer than a few seconds. To use the same workers for several calls,
+start them yourself:
+
+``` r
+
+mirai::daemons(4)
+le1 <- locate_errors(d1, rules)
+le2 <- locate_errors(d2, rules)
+mirai::daemons(0) # stop the workers
 ```
 
 ### Choosing a solver

@@ -26,11 +26,12 @@ problem:
 3.  `locate_errors` indicates that it did not find a valid solution (for
     some records) .
 
-Problem a. can be addressed by using the parallel argument of
-`locate_errors` (and `replace_errors`). Problem b can be due to that
-`error_locate` ignores non-linear rules, and therefore is not able to
-deduce the errors, because it only takes linear, categorical and
-conditional rules into a account.
+Problem a. can be addressed by using several processors (argument
+`Ncpus`) or another solver (argument `solver`) in `locate_errors` and
+`replace_errors`. Problem b can be due to that `error_locate` ignores
+non-linear rules, and therefore is not able to deduce the errors,
+because it only takes linear, categorical and conditional rules into a
+account.
 
 There may also be problems with your rules set. Problems set may be
 mitigated by using the

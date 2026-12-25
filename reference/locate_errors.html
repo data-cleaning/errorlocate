@@ -11,7 +11,7 @@ replace_errors() to remove the errors."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">errorlocate</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,7 +56,7 @@ rule, it searches for the values that are most likely wrong. Your data is not ch
 <span>  <span class="va">x</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  cl <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  Ncpus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"Ncpus"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  Ncpus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"errorlocate.ncpus"</span><span class="op">)</span>,</span>
 <span>  timeout <span class="op">=</span> <span class="fl">60</span>,</span>
 <span>  solver <span class="op">=</span> <span class="st">"lpsolve"</span></span>
 <span><span class="op">)</span></span>
@@ -69,7 +69,7 @@ rule, it searches for the values that are most likely wrong. Your data is not ch
 <span>  ref <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  cl <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  Ncpus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"Ncpus"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  Ncpus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"errorlocate.ncpus"</span><span class="op">)</span>,</span>
 <span>  timeout <span class="op">=</span> <span class="fl">60</span>,</span>
 <span>  solver <span class="op">=</span> <span class="st">"lpsolve"</span></span>
 <span><span class="op">)</span></span>
@@ -82,7 +82,7 @@ rule, it searches for the values that are most likely wrong. Your data is not ch
 <span>  ref <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  cl <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  Ncpus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"Ncpus"</span>, <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  Ncpus <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"errorlocate.ncpus"</span><span class="op">)</span>,</span>
 <span>  timeout <span class="op">=</span> <span class="fl">60</span>,</span>
 <span>  solver <span class="op">=</span> <span class="st">"lpsolve"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -107,12 +107,14 @@ good solutions. Setting lpSolve options here is deprecated, use <code>solver = s
 
 
 <dt id="arg-cl">cl<a class="anchor" aria-label="anchor" href="#arg-cl"></a></dt>
-<dd><p>optional, a cluster or a number of processes. See section "When it takes too long".</p></dd>
+<dd><p>deprecated, use <code>Ncpus</code> or <code><a href="https://mirai.r-lib.org/reference/daemons.html" class="external-link">mirai::daemons()</a></code>. A cluster made with
+<code><a href="https://rdrr.io/r/parallel/makeCluster.html" class="external-link">parallel::makeCluster()</a></code>, or a number of processes for <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code>.</p></dd>
 
 
 <dt id="arg-ncpus">Ncpus<a class="anchor" aria-label="anchor" href="#arg-ncpus"></a></dt>
-<dd><p>number of processors to use. The default is <code>getOption("Ncpus", 1)</code>: 1, unless you
-have changed this option. It is ignored when <code>cl</code> is given.</p></dd>
+<dd><p>number of processors to use. By default the workers that you started with
+<code><a href="https://mirai.r-lib.org/reference/daemons.html" class="external-link">mirai::daemons()</a></code> are used, and otherwise one processor. Use <code>options(errorlocate.ncpus = 4)</code> to
+change the default. See section "Using several processors".</p></dd>
 
 
 <dt id="arg-timeout">timeout<a class="anchor" aria-label="anchor" href="#arg-timeout"></a></dt>
@@ -127,7 +129,7 @@ lpSolve checks the time only now and then, so it can take slightly longer.</p></
 
 <dt id="arg-weight">weight<a class="anchor" aria-label="anchor" href="#arg-weight"></a></dt>
 <dd><p>optional, how much you trust each variable, e.g. <code>c(age = 2, income = 1)</code>. See
-section "Weights" and <code><a href="expand_weights.html">expand_weights()</a></code>.</p></dd>
+section "Which variables do you trust?" and <code><a href="expand_weights.html">expand_weights()</a></code>.</p></dd>
 
 
 <dt id="arg-ref">ref<a class="anchor" aria-label="anchor" href="#arg-ref"></a></dt>
@@ -188,14 +190,27 @@ result does not depend on the number of processors.</p>
 
 
 <p>The time needed increases with the number of connected rules and with the number of errors in a
-record. You can:</p><ul><li><p>use several processors, e.g. <code>Ncpus = 4</code>. This divides the records over 4 R processes.</p></li>
+record. You can:</p><ul><li><p>use several processors, e.g. <code>Ncpus = 4</code>, see the next section.</p></li>
 <li><p>try another solver: <code>solver = "highs"</code>, see <code><a href="solver_lpsolve.html">solver_lpsolve()</a></code>.</p></li>
 <li><p>set a lower <code>timeout</code>. The best solution found so far is then used, but there may be a better
 one.</p></li>
 </ul><p><code>le$duration</code> contains the number of seconds for each record.</p>
-<p>For more control over parallel processing use <code>cl</code>. It accepts a cluster made with
-<code><a href="https://rdrr.io/r/parallel/makeCluster.html" class="external-link">parallel::makeCluster()</a></code>, which you can reuse for several calls. On macOS and Linux it can also
-be a number: the R process is then copied with <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="using-several-processors">Using several processors<a class="anchor" aria-label="anchor" href="#using-several-processors"></a></h2>
+
+
+
+<p>The records can be divided over several R processes, called workers. This needs package <code>mirai</code>:
+<code>install.packages("mirai")</code>. There are two ways:</p><ul><li><p><code>locate_errors(data, rules, Ncpus = 4)</code> starts 4 workers and stops them afterwards. This is the
+easiest way.</p></li>
+<li><p><code>mirai::daemons(4)</code> starts workers that you can use for several calls. <code>locate_errors()</code> uses
+them automatically. Stop them with <code>mirai::daemons(0)</code>. The workers can also be on other
+computers, see <code><a href="https://mirai.r-lib.org/reference/daemons.html" class="external-link">?mirai::daemons</a></code>.</p></li>
+</ul><p>Starting workers takes about a second, so it only pays off when one processor needs more than a few
+seconds. The workers need the same version of <code>errorlocate</code> as your session.</p>
+<p>The result is the same for each number of workers. If a worker fails for a record, the other
+records are still processed. The failed record gets the outcome <code>"error"</code>, with a warning.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

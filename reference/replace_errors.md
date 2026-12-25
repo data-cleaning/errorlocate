@@ -12,7 +12,7 @@ replace_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   value = c("NA", "suggestion")
 )
 
@@ -23,7 +23,7 @@ replace_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   value = c("NA", "suggestion")
 )
 
@@ -34,7 +34,7 @@ replace_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = getOption("Ncpus", 1),
+  Ncpus = getOption("errorlocate.ncpus"),
   value = c("NA", "suggestion")
 )
 
@@ -45,7 +45,7 @@ replace_errors(
   ref = NULL,
   ...,
   cl = NULL,
-  Ncpus = 1,
+  Ncpus = NULL,
   value = c("NA", "suggestion")
 )
 ```
@@ -74,8 +74,7 @@ replace_errors(
 
 - cl:
 
-  optional, a cluster or a number of processes, see
-  [`locate_errors()`](locate_errors.md).
+  deprecated, use `Ncpus`, see [`locate_errors()`](locate_errors.md).
 
 - Ncpus:
 
