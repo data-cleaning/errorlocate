@@ -18,3 +18,6 @@ locate_errors(data, rules, weight = weight)$errors
 
 # `status` is certainly correct
 derive_hierarchical_weights(rules, c(status = Inf))
+
+# this could also have been done directly :-)
+locate_errors(data, rules, weight = c(status=Inf))$errors
