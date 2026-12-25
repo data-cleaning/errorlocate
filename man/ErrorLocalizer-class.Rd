@@ -3,11 +3,21 @@
 \docType{class}
 \name{ErrorLocalizer-class}
 \alias{ErrorLocalizer-class}
-\title{Base class for class locate errors based on rules and data}
+\title{Base class to add your own method}
 \description{
-ErrorLocalizer can be used as a base class to implement a new error localization algorithm.
-The derived class must implement two methods: \code{initialize}, which is called
-before any error localization is done and \code{locate} which operates upon data. The
-extra parameter \code{...} can be used to supply algorithm-specific parameters.
+\code{ErrorLocalizer} is meant for developers who want to add another method for finding errors. To
+find errors in your data use \code{\link[=locate_errors]{locate_errors()}}.
+}
+\details{
+Create a class that inherits from \code{ErrorLocalizer}, see \code{\link[methods:setRefClass]{methods::setRefClass()}}, with two
+methods:
+\itemize{
+\item \code{initialize(rules, ...)} prepares the rules. It is called once.
+\item \code{locate(data, weight, ..., cl, Ncpus, timeout, solver)} finds the errors in \code{data} and returns
+an \code{\link[=errorlocation-class]{errorlocation-class()}} object. Arguments for your own method can be added.
+}
+
+An object of your class can be used as argument \code{x} of \code{\link[=locate_errors]{locate_errors()}} and \code{\link[=replace_errors]{replace_errors()}}.
+\code{FHLocalizer} is an example, see \link[=FHLocalizer-class]{FHLocalizer}.
 }
 

@@ -5,7 +5,7 @@
 \alias{replace_errors,data.frame,validator-method}
 \alias{replace_errors,data.frame,ErrorLocalizer-method}
 \alias{replace_errors,data.frame,errorlocation-method}
-\title{Replace erroneous fields with NA}
+\title{Replace errors with NA}
 \usage{
 replace_errors(
   data,
@@ -48,70 +48,83 @@ replace_errors(
 )
 }
 \arguments{
-\item{data}{data to be checked}
+\item{data}{\code{data.frame} with the data to be checked.}
 
-\item{x}{\code{\link[validate:validator]{validate::validator()}} or \code{errorlocation} object.
-If an \code{errorlocation} is already available (through \code{\link[=locate_errors]{locate_errors()}}) this
-is more efficient.}
+\item{x}{rules made with \code{\link[validate:validator]{validate::validator()}}, or the result of \code{\link[=locate_errors]{locate_errors()}}.}
 
-\item{ref}{not supported (yet), gives an error when it is used.}
+\item{ref}{not supported yet: gives an error when it is used.}
 
-\item{...}{these parameters are handed over to \code{\link[=locate_errors]{locate_errors()}}, e.g. \code{weight} or \code{timeout}}
+\item{...}{passed on to \code{\link[=locate_errors]{locate_errors()}}, e.g. \code{weight}, \code{timeout} or \code{solver}. Not used when
+\code{x} is the result of \code{\link[=locate_errors]{locate_errors()}}.}
 
-\item{cl}{optional cluster for parallel execution (see details)}
+\item{cl}{optional, a cluster or a number of processes, see \code{\link[=locate_errors]{locate_errors()}}.}
 
-\item{Ncpus}{number of nodes to use. (see details)}
+\item{Ncpus}{number of processors to use, see \code{\link[=locate_errors]{locate_errors()}}.}
 
-\item{value}{\code{"NA"}: errors are replaced with \code{NA}. \code{"suggestion"} is not supported (yet).}
+\item{value}{only \code{"NA"} can be used: errors are replaced with \code{NA}. \code{"suggestion"} is not
+supported yet.}
 }
 \value{
-\code{data} with erroneous values removed.
+\code{data} in which the errors are replaced with \code{NA}.
 }
 \description{
-Find erroneous fields using \code{\link[=locate_errors]{locate_errors()}} and replace these
-fields automatically with NA.
+\code{replace_errors()} returns a copy of your data in which the errors are replaced with \code{NA}. All
+other values stay the same.
 }
-\details{
-Note that you can also use the result of \code{\link[=locate_errors]{locate_errors()}} with \code{replace_errors}.
-When the procedure takes a long time and \code{locate_errors} was called previously
-this is the preferred way, because otherwise \code{locate_errors} will be executed again.
-The errors that were removed from the \code{data.frame} can be retrieved with the function
-\code{\link[=errors_removed]{errors_removed()}}. For more control over error localization see \code{\link[=locate_errors]{locate_errors()}}.
+\section{Two ways to use it}{
 
-\code{replace_errors} has the same parallelization options as \code{\link[=locate_errors]{locate_errors()}} (see there).
+\enumerate{
+\item \code{replace_errors(data, rules)} finds the errors and removes them in one step.
+\item \code{replace_errors(data, le)} removes the errors that you found earlier with
+\code{le <- locate_errors(data, rules)}.
 }
-\note{
-The \code{NA} values can be filled in with a proper imputation method.
+
+The second way lets you look at the errors before you remove them. It is also faster if you
+already have the result, because finding the errors is the slow part.
 }
+
+\section{What was removed?}{
+
+
+Use \code{\link[=errors_removed]{errors_removed()}} on the result to see which values were removed.
+
+If no solution was found for a record, \emph{all} variables used in the rules can be marked as an
+error, and these are replaced too. You will get a warning. In that case use the second way and
+look at \code{le$outcome} first.
+}
+
+\section{What to do next}{
+
+
+The new \code{NA} values can be filled in (imputed), for example with the packages \code{deductive} and
+\code{simputation}. When you impute, take your rules into account, or check the data again afterwards
+with \code{\link[validate:confront]{validate::confront()}}. An imputed value can also break a rule.
+}
+
 \examples{
 rules <- validator(
   profit + cost == turnover,
-  cost - 0.6*turnover >= 0,
-  cost>= 0,
+  cost >= 0.6 * turnover,
   turnover >= 0
 )
-data <- data.frame(profit=755, cost=125, turnover=200)
+data <- data.frame(profit = 755, cost = 125, turnover = 200)
 
-data_no_error <- replace_errors(data,rules)
+# Find and remove the errors in one step: `profit` becomes NA
+replace_errors(data, rules)
 
-# faulty data was replaced with NA
-data_no_error
-
-errors_removed(data_no_error)
-
-# a bit more control, you can supply the result of locate_errors
-# to replace_errors, which is a good thing, otherwise replace_errors will call
-# locate_errors internally.
-error_locations <- locate_errors(data, rules)
-replace_errors(data, error_locations)
+# Or in two steps, so you can look at the errors before you remove them
+le <- locate_errors(data, rules)
+le$errors
+replace_errors(data, le)
 }
 \seealso{
-\code{\link[=errorlocation-class]{errorlocation-class()}}
+\code{\link[=errorlocation-class]{errorlocation-class()}} for the description of the errors.
 
 Other error finding:
 \code{\link{errorlocation-class}},
 \code{\link[=errors_removed]{errors_removed()}},
 \code{\link[=expand_weights]{expand_weights()}},
-\code{\link[=locate_errors]{locate_errors()}}
+\code{\link[=locate_errors]{locate_errors()}},
+\code{\link[=solver_lpsolve]{solver_lpsolve()}}
 }
 \concept{error finding}

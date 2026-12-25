@@ -1,3 +1,39 @@
+# errorlocate 1.3.0
+
+* A second solver: `locate_errors(data, rules, solver = "highs")` uses HiGHS (package `highs`, optional).
+It is a good choice for large problems, for which `lpSolveAPI` reaches the time limit. `lpSolveAPI` is
+still the default and is faster for small problems.
+
+* `solver_lpsolve()` and `solver_highs()` set the options of a solver, e.g.
+`solver = solver_highs(mip_rel_gap = 0.05)`.
+
+* Setting lpSolve options directly in `locate_errors()`, e.g. `presolve = "none"`, still works but is
+deprecated. Use `solver = solver_lpsolve(presolve = "none")`.
+
+* `errorlocation` has a new field `$outcome`, which has the same meaning for all solvers. It shows for
+which records the solution may not be the best one (`"feasible"`), e.g. because of the time limit.
+
+* Each solution is checked against the constraints of the mixed integer problem. A solution that is wrong
+because of the tolerance of the solver is no longer accepted.
+
+* Better default tolerances for lpSolve: `epsint = 1e-11` and `epspivot = 1e-9` (both were `1e-15`). With the
+old values lpSolve sometimes reported a solution as the best one, while it contained one or two errors too many.
+In a test with 2910 generated records this happened in 104 records, with the new values in none. So
+`locate_errors()` can find fewer errors than before. The old values can be set with
+`solver = solver_lpsolve(epsint = 1e-15, epspivot = 1e-15)`.
+
+* Rules with `log2` (experimental, see `?is_linear`) were approximated with the wrong function, so errors
+were missed.
+
+* `locate_errors()` and `inspect_mip()` give a clear error when none of the rules can be used. Previously they
+stopped with an internal error.
+
+* New vignette `vignette("solvers", package = "errorlocate")` compares both solvers on use, speed and
+quality of the solution.
+
+* The documentation is rewritten for new users: it explains the terms that are used, how errors are chosen,
+how to read the result and what to do when no solution is found. The examples are explained step by step.
+
 # errorlocate 1.2.0
 
 ## Bug fixes: errors that were missed

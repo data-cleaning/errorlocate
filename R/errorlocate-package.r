@@ -1,24 +1,53 @@
-#' Find errors in data given a set of validation rules.
+#' Find errors in data given a set of validation rules
 #'
-#' `errorlocate` helps identify which cells in a record are likely causing rule
-#' violations.
+#' Your data breaks a rule, but which value is wrong? `errorlocate` points out the values that are
+#' most likely wrong, so that you can remove and repair them.
 #'
-#' The package is designed to work with [validate::validator()] rules. While
-#' `validate` can determine whether a record is valid, `errorlocate` tries to
-#' identify which fields are most likely erroneous.
+#' @section What problem does it solve?:
 #'
-#' This is non-trivial because rules are interdependent: changing one value to
-#' satisfy one rule may violate another rule.
+#' Suppose that `profit + cost` should be equal to `turnover`, and in one record it is not. Package
+#' `validate` tells you *that* the record is invalid. It does not tell you *which* of the three
+#' values is wrong.
 #'
-#' `errorlocate` implements record-level error localization based on the
-#' Fellegi-Holt approach. It translates the localization task into a mixed
-#' integer optimization problem and uses a MIP solver to find a minimum-weight
-#' set of fields to change.
+#' This is harder than it seems, because rules often share variables. Changing `cost` may repair one
+#' rule and break another. `errorlocate` looks at all rules at the same time.
 #'
-#' Typical workflow:
-#' - Define rules with [validate::validator()].
-#' - Locate likely errors with [locate_errors()].
-#' - Replace flagged cells with missing values using [replace_errors()].
+#' @section How does it choose?:
+#'
+#' `errorlocate` uses the principle of Fellegi and Holt: change as few values as possible, such that
+#' the record can satisfy all rules. The idea is that most values are correct, so an explanation
+#' with one error is more likely than an explanation with three errors.
+#'
+#' If you trust some variables more than others, you can give them a higher *weight*. Then
+#' `errorlocate` looks for the errors with the lowest total weight. See [expand_weights()].
+#'
+#' @section Getting started:
+#'
+#' 1. Write down the rules for your data with [validate::validator()].
+#' 2. Find the errors with [locate_errors()].
+#' 3. Replace the errors by `NA` with [replace_errors()].
+#' 4. Fill in the missing values with an imputation method, for example from package `simputation`.
+#'
+#' `vignette("errorlocate", package = "errorlocate")` shows these steps with an example.
+#'
+#' @section Words used in this documentation:
+#'
+#' - **record**: a row of the data, e.g. one person or one company.
+#' - **variable**: a column of the data.
+#' - **value**: one cell, i.e. a variable of one record. It is also called a field.
+#' - **rule**: a condition that each record should satisfy, e.g. `age >= 0`.
+#' - **weight**: how much you trust a value. A value with a low weight is sooner marked as an error.
+#' - **solver**: the software that searches for the best solution. You only need to choose one when
+#'   the search takes too long, see [solver_lpsolve()].
+#'
+#' @section How does it work internally?:
+#'
+#' For each invalid record the rules and the values are translated into a mixed integer problem
+#' (MIP): an optimization problem in which some variables can only be 0 or 1. Here a 1 means "this
+#' value is wrong". A solver then finds the solution with the lowest total weight. You do not need
+#' to know this to use the package. If you are interested, see
+#' `vignette("inspect_mip", package = "errorlocate")`.
+#'
 #' @name errorlocate-package
 #' @import methods validate
 #' @importFrom stats runif setNames
@@ -26,7 +55,8 @@
 #' @references
 #'  T. De Waal (2003) Processing of Erroneous and Unsafe Data. PhD thesis, University of Rotterdam.
 #'
-#'  Van der Loo, M., de Jonge, E, Data Cleaning With Applications in R
+#'  M. van der Loo and E. de Jonge (2018) Statistical Data Cleaning with Applications in R, chapter 7. Wiley.
+#'  \doi{10.1002/9781118897126}
 #'
 #'  E. De Jonge and Van der Loo, M. (2012) Error localization as a mixed-integer program in
 #'  editrules.

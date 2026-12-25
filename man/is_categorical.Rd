@@ -2,35 +2,61 @@
 % Please edit documentation in R/categorical.R
 \name{is_categorical}
 \alias{is_categorical}
-\title{Check if rules are categorical}
+\title{Which rules are categorical?}
 \usage{
 is_categorical(x, ...)
 }
 \arguments{
-\item{x}{validator or expression object}
+\item{x}{rules made with \code{\link[validate:validator]{validate::validator()}}, or an \code{expression}.}
 
 \item{...}{not used}
 }
 \value{
-logical indicating which rules are purely categorical/logical
+\code{logical} with a value for each rule: \code{TRUE} if the rule is categorical.
 }
 \description{
-Check if rules are categorical
+\code{is_categorical()} checks for each rule if it is purely about categories or \code{TRUE}/\code{FALSE}
+values, and not about numbers.
 }
-\note{
-\code{errorlocate} supports linear,
-categorical and conditional rules to be used in finding errors. Other rule types
-are ignored during error finding.
-}
-\examples{
-v <- validator(
-  A \%in\% c("a1", "a2"),
-  B \%in\% c("b1", "b2"),
-  if (A == "a1") B == "b1",
-  y > x
-)
+\details{
+Examples are \code{sex \%in\% c("male", "female")} and \code{if (pregnant == TRUE) sex == "female"}. The last
+one contains an \code{if}, but it is categorical because all its parts are categorical.
 
-is_categorical(v)
+Store categories in your data as \code{character} or \code{factor}. Categories that are stored as numbers,
+e.g. 1 and 2, give an error in \code{\link[=locate_errors]{locate_errors()}}.
+}
+\section{Which rules can errorlocate use?}{
+
+
+\code{\link[=locate_errors]{locate_errors()}} can use three types of rules:
+\itemize{
+\item \strong{linear} rules are about numbers, e.g. \code{profit + cost == turnover}. See \code{\link[=is_linear]{is_linear()}}.
+\item \strong{categorical} rules are about categories or \code{TRUE}/\code{FALSE}, e.g.
+\code{if (pregnant == TRUE) sex == "female"}. See \code{\link[=is_categorical]{is_categorical()}}.
+\item \strong{conditional} rules combine the other types with \code{if}, "or" (\code{|}) or "and" (\code{&}), e.g.
+\code{if (income > 0) age >= 16}. See \code{\link[=is_conditional]{is_conditional()}}.
+}
+
+At least one rule of these types is needed. Other rules are ignored with a warning. Errors that
+only break such a rule are not found. Examples are rules with \code{!=} for numbers, products of
+variables, and functions of a variable such as \code{mean(x)}, \code{abs(x)} or \code{nchar(x)}.
+
+Some of these can be rewritten. A ratio such as \code{cost / turnover >= 0.6} is rewritten for you
+into \code{cost >= 0.6 * turnover}, which assumes that \code{turnover} is positive.
+
+Logarithms (\code{log}, \code{log2}, \code{log10} and \code{log1p}) of a variable are experimental: they are used
+after \code{options(errorlocate.allow_log = TRUE)}, and are approximated.
+}
+
+\examples{
+rules <- validator(
+  A \%in\% c("a1", "a2"),         # categorical
+  B \%in\% c("b1", "b2"),         # categorical
+  if (A == "a1") B == "b1",     # categorical
+  if (A == "a1") x > 1,         # conditional: `x` is a number
+  y > x                         # linear
+)
+is_categorical(rules)
 }
 \seealso{
 Other rule type:

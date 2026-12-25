@@ -2,43 +2,73 @@
 % Please edit documentation in R/addnoise.R
 \name{add_noise}
 \alias{add_noise}
-\title{Add (a small amount of) noise}
+\title{Add a little noise to weights}
 \usage{
 add_noise(x, max_delta = NULL, ...)
 }
 \arguments{
-\item{x}{\code{numeric} vector or matrix. When \code{x} is a matrix, the function
-will be applied to each row of the matrix.}
+\item{x}{\code{numeric} vector or matrix with weights. In a matrix each row is a record.}
 
-\item{max_delta}{when supplied noise will be drawn from \verb{[0,max_delta]}
-otherwise see details}
+\item{max_delta}{optional, the maximum of the noise. By default it is derived from the weights.}
 
-\item{...}{currently not used}
+\item{...}{not used}
 }
 \value{
-\code{numeric} vector/matrix with noise applied.
+\code{x} with noise added.
 }
 \description{
-Utility function to add some small positive noise to weights.
-This is mainly done to randomly choose between solutions
-of equal weight. Without adding noise to weights, LP solvers may return
-an identical solution over and over while there are multiple solutions of equal weight.
-The generated noise is positive to prevent weights from becoming zero or negative.
+\code{add_noise()} adds a small random number to each weight. This makes a random choice between
+solutions that are equally good.
 }
 \details{
-When no \code{max_delta} is supplied, the noise is so small that it only decides between solutions of
-equal weight: a solution with a lower total weight stays the best one. For this \code{add_noise}
-determines the largest number of which all weights are a multiple (e.g. 1 for the weights 1, 2
-and 3 and 0.1 for 2 and 4.9) and divides it by \code{length(x)}. \code{Inf} and \code{NA} weights are not
+Most users do not need this function, because \code{\link[=locate_errors]{locate_errors()}} already uses it. Call it yourself
+when you want to store the weights including the noise. Each record then keeps the same choice,
+also when you change the order of the records or remove some of them.
+}
+\section{Why is noise needed?}{
+
+
+Suppose that either \code{age} or \code{married} is wrong, and both have weight 1. Without noise a solver
+may always choose the same variable, e.g. \code{age}. In a large data set all these errors would then
+be found in \code{age}, which gives a wrong impression of its quality. With noise the errors are
+divided over both variables.
+}
+
+\section{How large is the noise?}{
+
+
+By default the noise is so small that it only decides between solutions with the same total
+weight. A solution with a lower total weight always stays better.
+
+To do so \code{add_noise()} finds the largest number that divides all weights, e.g. 1 for the weights
+1, 2 and 3, and 0.1 for 2 and 4.9. The noise is at most this number divided by the number of
+weights. With \code{max_delta} you choose the maximum yourself.
+
+The noise is never negative, so weights can not become zero or negative. \code{Inf} and \code{NA} are not
 changed.
 }
+
 \examples{
-x <- c(1, 1, 3, 8)
+# The second and third variable have the same weight. After adding noise one of
+# them has a slightly lower weight, so there is always one best solution
+weight <- c(age = 2, income = 1, job = 1)
+set.seed(123)
+add_noise(weight)
+
+# In a matrix each row (record) gets its own noise. The maximum is set to 0.05
+weights <- rbind(weight, weight)
+set.seed(123)
+add_noise(weights, max_delta = 0.05)
+
+# Store the weights including the noise, to get the same choices each time
+data <- data.frame(age = c(16, 14), married = TRUE)
+rules <- validator(if (married == TRUE) age >= 17)
 
 set.seed(123)
-add_noise(x)
-
-m <- rbind(c(1, 2, 3), c(1, 2, 3))
-set.seed(123)
-add_noise(m, max_delta = 0.05)
+weights <- add_noise(expand_weights(data))
+locate_errors(data, rules, weight = weights, add_noise = FALSE)$errors
+}
+\seealso{
+\code{\link[base:set.seed]{base::set.seed()}} to get the same noise each time, \code{\link[=expand_weights]{expand_weights()}} to create
+weights.
 }

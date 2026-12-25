@@ -236,6 +236,13 @@ to_miprules <- function(x, ...){
     )
   }
   exprs <- exprs[can_translate]
+  if (length(exprs) == 0){
+    stop(
+      "There are no rules that can be used to find errors: at least one linear, categorical or ",
+      "conditional rule is needed. See `?is_linear`.",
+      call. = FALSE
+    )
+  }
 
   mr <- lapply(names(exprs), function(name){
     mip_rules <- list()

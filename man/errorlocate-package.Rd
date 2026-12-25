@@ -4,35 +4,73 @@
 \name{errorlocate-package}
 \alias{errorlocate}
 \alias{errorlocate-package}
-\title{Find errors in data given a set of validation rules.}
+\title{Find errors in data given a set of validation rules}
 \description{
-\code{errorlocate} helps identify which cells in a record are likely causing rule
-violations.
+Your data breaks a rule, but which value is wrong? \code{errorlocate} points out the values that are
+most likely wrong, so that you can remove and repair them.
 }
-\details{
-The package is designed to work with \code{\link[validate:validator]{validate::validator()}} rules. While
-\code{validate} can determine whether a record is valid, \code{errorlocate} tries to
-identify which fields are most likely erroneous.
+\section{What problem does it solve?}{
 
-This is non-trivial because rules are interdependent: changing one value to
-satisfy one rule may violate another rule.
 
-\code{errorlocate} implements record-level error localization based on the
-Fellegi-Holt approach. It translates the localization task into a mixed
-integer optimization problem and uses a MIP solver to find a minimum-weight
-set of fields to change.
+Suppose that \code{profit + cost} should be equal to \code{turnover}, and in one record it is not. Package
+\code{validate} tells you \emph{that} the record is invalid. It does not tell you \emph{which} of the three
+values is wrong.
 
-Typical workflow:
+This is harder than it seems, because rules often share variables. Changing \code{cost} may repair one
+rule and break another. \code{errorlocate} looks at all rules at the same time.
+}
+
+\section{How does it choose?}{
+
+
+\code{errorlocate} uses the principle of Fellegi and Holt: change as few values as possible, such that
+the record can satisfy all rules. The idea is that most values are correct, so an explanation
+with one error is more likely than an explanation with three errors.
+
+If you trust some variables more than others, you can give them a higher \emph{weight}. Then
+\code{errorlocate} looks for the errors with the lowest total weight. See \code{\link[=expand_weights]{expand_weights()}}.
+}
+
+\section{Getting started}{
+
+\enumerate{
+\item Write down the rules for your data with \code{\link[validate:validator]{validate::validator()}}.
+\item Find the errors with \code{\link[=locate_errors]{locate_errors()}}.
+\item Replace the errors by \code{NA} with \code{\link[=replace_errors]{replace_errors()}}.
+\item Fill in the missing values with an imputation method, for example from package \code{simputation}.
+}
+
+\code{vignette("errorlocate", package = "errorlocate")} shows these steps with an example.
+}
+
+\section{Words used in this documentation}{
+
 \itemize{
-\item Define rules with \code{\link[validate:validator]{validate::validator()}}.
-\item Locate likely errors with \code{\link[=locate_errors]{locate_errors()}}.
-\item Replace flagged cells with missing values using \code{\link[=replace_errors]{replace_errors()}}.
+\item \strong{record}: a row of the data, e.g. one person or one company.
+\item \strong{variable}: a column of the data.
+\item \strong{value}: one cell, i.e. a variable of one record. It is also called a field.
+\item \strong{rule}: a condition that each record should satisfy, e.g. \code{age >= 0}.
+\item \strong{weight}: how much you trust a value. A value with a low weight is sooner marked as an error.
+\item \strong{solver}: the software that searches for the best solution. You only need to choose one when
+the search takes too long, see \code{\link[=solver_lpsolve]{solver_lpsolve()}}.
 }
 }
+
+\section{How does it work internally?}{
+
+
+For each invalid record the rules and the values are translated into a mixed integer problem
+(MIP): an optimization problem in which some variables can only be 0 or 1. Here a 1 means "this
+value is wrong". A solver then finds the solution with the lowest total weight. You do not need
+to know this to use the package. If you are interested, see
+\code{vignette("inspect_mip", package = "errorlocate")}.
+}
+
 \references{
 T. De Waal (2003) Processing of Erroneous and Unsafe Data. PhD thesis, University of Rotterdam.
 
-Van der Loo, M., de Jonge, E, Data Cleaning With Applications in R
+M. van der Loo and E. de Jonge (2018) Statistical Data Cleaning with Applications in R, chapter 7. Wiley.
+\doi{10.1002/9781118897126}
 
 E. De Jonge and Van der Loo, M. (2012) Error localization as a mixed-integer program in
 editrules.

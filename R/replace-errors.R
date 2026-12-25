@@ -1,32 +1,45 @@
-#' Replace erroneous fields with NA
+#' Replace errors with NA
 #'
-#' Find erroneous fields using [locate_errors()] and replace these
-#' fields automatically with NA.
+#' `replace_errors()` returns a copy of your data in which the errors are replaced with `NA`. All
+#' other values stay the same.
 #'
-#' Note that you can also use the result of [locate_errors()] with `replace_errors`.
-#' When the procedure takes a long time and `locate_errors` was called previously
-#' this is the preferred way, because otherwise `locate_errors` will be executed again.
-#' The errors that were removed from the `data.frame` can be retrieved with the function
-#' [errors_removed()]. For more control over error localization see [locate_errors()].
+#' @section Two ways to use it:
 #'
-#' `replace_errors` has the same parallelization options as [locate_errors()] (see there).
+#' 1. `replace_errors(data, rules)` finds the errors and removes them in one step.
+#' 2. `replace_errors(data, le)` removes the errors that you found earlier with
+#'    `le <- locate_errors(data, rules)`.
 #'
-#' @note The `NA` values can be filled in with a proper imputation method.
+#' The second way lets you look at the errors before you remove them. It is also faster if you
+#' already have the result, because finding the errors is the slow part.
 #'
-#' @param data data to be checked
-#' @param x [validate::validator()] or `errorlocation` object.
-#' If an `errorlocation` is already available (through [locate_errors()]) this
-#' is more efficient.
-#' @param ref not supported (yet), gives an error when it is used.
-#' @param ... these parameters are handed over to [locate_errors()], e.g. `weight` or `timeout`
-#' @param cl optional cluster for parallel execution (see details)
-#' @param Ncpus number of nodes to use. (see details)
-#' @param value `"NA"`: errors are replaced with `NA`. `"suggestion"` is not supported (yet).
-#' @seealso [errorlocation-class()]
-#' @export
-#' @return `data` with erroneous values removed.
+#' @section What was removed?:
+#'
+#' Use [errors_removed()] on the result to see which values were removed.
+#'
+#' If no solution was found for a record, *all* variables used in the rules can be marked as an
+#' error, and these are replaced too. You will get a warning. In that case use the second way and
+#' look at `le$outcome` first.
+#'
+#' @section What to do next:
+#'
+#' The new `NA` values can be filled in (imputed), for example with the packages `deductive` and
+#' `simputation`. When you impute, take your rules into account, or check the data again afterwards
+#' with [validate::confront()]. An imputed value can also break a rule.
+#'
+#' @param data `data.frame` with the data to be checked.
+#' @param x rules made with [validate::validator()], or the result of [locate_errors()].
+#' @param ref not supported yet: gives an error when it is used.
+#' @param ... passed on to [locate_errors()], e.g. `weight`, `timeout` or `solver`. Not used when
+#' `x` is the result of [locate_errors()].
+#' @param cl optional, a cluster or a number of processes, see [locate_errors()].
+#' @param Ncpus number of processors to use, see [locate_errors()].
+#' @param value only `"NA"` can be used: errors are replaced with `NA`. `"suggestion"` is not
+#' supported yet.
+#' @seealso [errorlocation-class()] for the description of the errors.
+#' @return `data` in which the errors are replaced with `NA`.
 #' @example ./examples/replace_errors.R
 #' @family error finding
+#' @export
 setGeneric("replace_errors", function(
   data,
   x,

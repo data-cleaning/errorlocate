@@ -1,56 +1,90 @@
 #' Find errors in data
 #'
-#' Locate fields in a data.frame that are likely erroneous under a set of
-#' validation rules. The method returns an [errorlocation-class()] object,
-#' computed with localizer `x`.
+#' `locate_errors()` checks each record (row) of your data with a set of rules. If a record breaks a
+#' rule, it searches for the values that are most likely wrong. Your data is not changed: use
+#' [replace_errors()] to remove the errors.
 #'
-#' Use [replace_errors()] to remove flagged fields, typically by setting them to
-#' `NA`. Use [base::set.seed()] beforehand to make calls reproducible.
+#' @section How are the errors chosen?:
 #'
-#' Use an `Inf` `weight` specification to fix variables that should not be
-#' changed.
-#' See [expand_weights()] for more details.
+#' For each invalid record `locate_errors()` searches for the smallest set of values that has to
+#' change to satisfy all rules. If you supply weights, it searches for the set with the lowest total
+#' weight.
 #'
-#' `locate_errors` uses `lpSolveAPI` to formulate and solve a mixed integer
-#' problem. See the vignettes for details.
-#' The solver has many options, see [lpSolveAPI::lp.control.options()].
-#' Noteworthy options include:
+#' An error is therefore a *suggestion*: the most likely explanation given your rules and weights.
+#' More and better rules give better suggestions. Variables that are not used in any rule are never
+#' marked as an error.
 #'
-#' - `break.at.value`: set this to `minimum weight + 1` to improve speed.
-#' - `presolve`: default in `errorlocate` is `"rows"`. Set to `"none"` when you have
-#' solutions where all variables are deemed wrong.
+#' @section Reading the result:
 #'
-#' `locate_errors` can run on multiple cores using package `parallel`.
+#' The result is an [errorlocation-class()] object, say `le`:
 #'
-#' - The easiest option is setting `Ncpus` to the number of desired cores.
+#' - `summary(le)` counts the errors per variable and per record.
+#' - `le$errors` has a row for each record and a column for each variable. `TRUE` is an error,
+#'   `FALSE` is no error and `NA` means that the value was already missing.
+#' - `le$outcome` tells how the search ended for each record. Check this when you get a warning: if
+#'   no solution was found, *all* variables used in the rules can be marked as an error.
 #'
-#' - Alternatively one can create a cluster object ([parallel::makeCluster()])
-#' and use `cl` to pass the cluster object.
+#' @section Which variables do you trust?:
 #'
-#' - Or set `cl` to an integer which results in [parallel::mclapply()], which only works
-#' on non-Windows systems.
+#' By default all variables are equally likely to be wrong. With `weight` you can change that:
 #'
-#' @param data data to be checked
-#' @param x validation rules or errorlocalizer object to be used for finding
-#' possible errors.
-#' @param ref not supported (yet), gives an error when it is used.
-#' @param weight `numeric` optional weight specification to be used in the
-#' error localization (see [expand_weights()]).
-#' @param ... optional parameters that are passed to [lpSolveAPI::lp.control()] (see details)
-#' @param cl optional parallel / cluster.
-#' @param Ncpus number of nodes to use. See details
-#' @param timeout maximum number of seconds that is spent on a record, default 60. If time runs out
-#' the best solution so far is used; when there is none, `$solution` is `FALSE` for that record. lpSolve
-#' checks the time only now and then, so it can take slightly longer. Use `Inf` for no limit.
-#' @return [errorlocation-class()] object describing the errors found.
+#' - `weight = c(age = 2, income = 1)`: `age` is more reliable, so `income` is marked first.
+#' - `weight = c(age = Inf)`: `age` is certainly correct and is never marked.
 #'
-#' @seealso [parallel::detectCores()]
+#' Variables that you do not mention have weight 1. See [expand_weights()] for other possibilities,
+#' such as different weights per record.
+#'
+#' @section Getting the same result each time:
+#'
+#' Sometimes there are several solutions that are equally good. For example, if `profit + cost` is
+#' not equal to `turnover` and there are no other rules, each of the three can be wrong.
+#' `locate_errors()` then chooses one at random.
+#'
+#' Use [base::set.seed()] before calling `locate_errors()` to get the same choice each time. The
+#' result does not depend on the number of processors.
+#'
+#' @section When it takes too long:
+#'
+#' The time needed increases with the number of connected rules and with the number of errors in a
+#' record. You can:
+#'
+#' - use several processors, e.g. `Ncpus = 4`. This divides the records over 4 R processes.
+#' - try another solver: `solver = "highs"`, see [solver_lpsolve()].
+#' - set a lower `timeout`. The best solution found so far is then used, but there may be a better
+#'   one.
+#'
+#' `le$duration` contains the number of seconds for each record.
+#'
+#' For more control over parallel processing use `cl`. It accepts a cluster made with
+#' [parallel::makeCluster()], which you can reuse for several calls. On macOS and Linux it can also
+#' be a number: the R process is then copied with [parallel::mclapply()].
+#'
+#' @param data `data.frame` with the data to be checked.
+#' @param x rules made with [validate::validator()]. Linear, categorical and conditional rules can
+#' be used, see [is_linear()] for an explanation. Advanced: an `ErrorLocalizer` object.
+#' @param weight optional, how much you trust each variable, e.g. `c(age = 2, income = 1)`. See
+#' section "Weights" and [expand_weights()].
+#' @param ref not supported yet: gives an error when it is used.
+#' @param ... advanced settings: `add_noise = FALSE` switches off the random choice between equally
+#' good solutions. Setting lpSolve options here is deprecated, use `solver = solver_lpsolve(...)`.
+#' @param cl optional, a cluster or a number of processes. See section "When it takes too long".
+#' @param Ncpus number of processors to use. The default is `getOption("Ncpus", 1)`: 1, unless you
+#' have changed this option. It is ignored when `cl` is given.
+#' @param timeout maximum number of seconds for one record, default 60. Use `Inf` for no limit.
+#' lpSolve checks the time only now and then, so it can take slightly longer.
+#' @param solver the solver to use: `"lpsolve"` (default), `"highs"`, or a solver with options, see
+#' [solver_lpsolve()]. For most data the default is fine.
+#' @return an [errorlocation-class()] object that describes the errors.
+#'
+#' @seealso `vignette("errorlocate", package = "errorlocate")` for an introduction,
+#' [parallel::detectCores()] for the number of processors of your computer.
 #' @example examples/locate_errors.R
 #' @family error finding
 #' @export
 setGeneric("locate_errors", function(
   data, x, ..., cl = NULL,
-  Ncpus = getOption("Ncpus", 1), timeout = 60
+  Ncpus = getOption("Ncpus", 1), timeout = 60,
+  solver = "lpsolve"
 ){
   standardGeneric("locate_errors")
 })
@@ -60,10 +94,14 @@ setGeneric("locate_errors", function(
 setMethod('locate_errors', signature = c("data.frame", "validator"),
   function(
     data, x, weight=NULL, ref=NULL, ..., cl = NULL,
-    Ncpus = getOption("Ncpus", 1), timeout=60
+    Ncpus = getOption("Ncpus", 1), timeout=60,
+    solver = "lpsolve"
   ){
     fh <- fh_localizer(x)
-    locate_errors(data=data, fh, ref=ref, weight=weight, ..., cl = cl, Ncpus = Ncpus, timeout = timeout)
+    locate_errors(
+      data=data, fh, ref=ref, weight=weight, ...,
+      cl = cl, Ncpus = Ncpus, timeout = timeout, solver = solver
+    )
   }
 )
 
@@ -73,13 +111,18 @@ setMethod('locate_errors', signature = c("data.frame", "validator"),
 setMethod('locate_errors', signature = c("data.frame", "ErrorLocalizer"),
   function(
     data, x, weight=NULL, ref=NULL, ..., cl = NULL,
-    Ncpus = getOption("Ncpus", 1), timeout=60
+    Ncpus = getOption("Ncpus", 1), timeout=60,
+    solver = "lpsolve"
   ){
     check_ref(ref)
-    x$locate(data=data, weight=weight, ..., cl = cl, Ncpus = Ncpus, timeout=timeout)
+    x$locate(
+      data=data, weight=weight, ...,
+      cl = cl, Ncpus = Ncpus, timeout=timeout, solver = solver
+    )
   }
 )
 
+# weights used to be accepted by accident on the position of `ref`
 check_ref <- function(ref){
   if (!is.null(ref)){
     stop("`ref` is not supported yet. Weights should be named: `weight = `.", call. = FALSE)

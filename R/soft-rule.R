@@ -35,12 +35,17 @@ soft_lin_rule <- function(
   x
 }
 
-#' expect values
+#' Translate the values of a record into mip rules
 #'
-#' @param values named list of values.
-#' @param weights named numeric of equal length as values.
-#' @param delta_names alternative names for binary variables. (used for log)
+#' For each variable, e.g. `x` with value 10, this creates the rule "`x` is 10, unless `.delta_x` is
+#' 1". The solver sets `.delta_x` to 1 if the value has to change. A variable with an infinite
+#' weight gets the rule `x == 10`.
+#'
+#' @param values named `list` with the values.
+#' @param weights named `numeric` with the weights, default 1 for each value.
+#' @param delta_names alternative names for the `.delta_` variables, used for logarithms.
 #' @param ... not used
+#' @return `list` of [mip_rule()] objects.
 #' @keywords internal
 expect_values <- function(values, weights, delta_names = NULL, ...){
   if (missing(weights)){

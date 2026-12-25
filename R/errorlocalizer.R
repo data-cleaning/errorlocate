@@ -1,9 +1,18 @@
-#' Base class for class locate errors based on rules and data
+#' Base class to add your own method
 #'
-#' ErrorLocalizer can be used as a base class to implement a new error localization algorithm.
-#' The derived class must implement two methods: `initialize`, which is called
-#' before any error localization is done and `locate` which operates upon data. The
-#' extra parameter `...` can be used to supply algorithm-specific parameters.
+#' `ErrorLocalizer` is meant for developers who want to add another method for finding errors. To
+#' find errors in your data use [locate_errors()].
+#'
+#' Create a class that inherits from `ErrorLocalizer`, see [methods::setRefClass()], with two
+#' methods:
+#'
+#' - `initialize(rules, ...)` prepares the rules. It is called once.
+#' - `locate(data, weight, ..., cl, Ncpus, timeout, solver)` finds the errors in `data` and returns
+#'   an [errorlocation-class()] object. Arguments for your own method can be added.
+#'
+#' An object of your class can be used as argument `x` of [locate_errors()] and [replace_errors()].
+#' `FHLocalizer` is an example, see [FHLocalizer-class].
+#'
 #' @export
 setRefClass("ErrorLocalizer",
   fields=list(
@@ -21,21 +30,26 @@ setRefClass("ErrorLocalizer",
   )
 )
 
-#' Fellegi-Holt Errorlocalizer
+#' Find errors with the method of Fellegi and Holt
 #'
-#' Implementation of the Fellegi-Holt algorithm using the `ErrorLocalizer` base class.
-#' Given a set of validation rules and a dataset the Fellegi-Holt algorithm finds for each record
-#' the smallest (weighted) combination of variables that are erroneous (if any).
+#' `FHLocalizer` is the class that does the work for [locate_errors()]. Most users do not need it
+#' and can use [locate_errors()].
 #'
-#' @note Most users do not need this class and can use [locate_errors()].
+#' For each invalid record it finds the set of variables with the lowest total weight that has to
+#' change to satisfy all rules. It does this by solving a mixed integer problem, see
+#' [inspect_mip()].
 #'
-#' `errorlocalizer` implements Fellegi-Holt using a MIP solver. For problems in which
-#' coefficients of the validation rules or the data are too different, you should consider scaling
-#' the data.
+#' @section Very large and very small numbers:
+#'
+#' Solvers have a limited accuracy. If a record contains both very large and very small numbers, the
+#' solver may fail. It helps to change the unit of the large variables, e.g. from euros to thousands
+#' of euros. Remember to change your rules as well.
+#'
+#' Numbers above 1e7 (or below -1e7) can not be used: they are treated as missing, with a warning.
+#'
 #' @include MipRules.R
 #' @exportClass FHLocalizer
 #' @import parallel
-#'
 fh_localizer <-
   setRefClass("FHLocalizer",
     contains="ErrorLocalizer",
@@ -52,9 +66,11 @@ fh_localizer <-
         cl = NULL,
         n = 10,
         Ncpus = getOption("Ncpus", 1),
-        timeout=60
+        timeout=60,
+        solver = "lpsolve"
       ){
         timeout <- check_timeout(timeout)
+        solver <- add_old_options(as_solver(solver), list(...))
 
         constants <- check_columns(data, ._miprules)
         data <- mask_large_values(data, ._miprules$._vars_num)
@@ -62,6 +78,7 @@ fh_localizer <-
 
         # work on a copy, so the localizer can be reused for other data
         mip <- ._miprules$copy()
+        mip$solver <- solver
         mip$._vars <- setdiff(mip$._vars, constants$other)
         # set ranges of log constraints if any
         mip$update_log_constraints(data, n = n)
@@ -82,7 +99,7 @@ fh_localizer <-
           )
         })
 
-        sols <- solve_records(records, mip, timeout = timeout, ..., cl = cl, Ncpus = Ncpus)
+        sols <- solve_records(records, mip, timeout = timeout, cl = cl, Ncpus = Ncpus)
         res <- collect_solutions(sols, data)
         adapt <- res$adapt
 
@@ -94,6 +111,7 @@ fh_localizer <-
           weight = weight_per_record,
           duration = res$duration,
           status = res$status,
+          outcome = res$outcome,
           solution = res$solution
         )
       }
@@ -166,33 +184,27 @@ find_invalid <- function(data, rules){
 
 # Solve the mip problem of one record.
 # `record` is a list with the `row` number, the `values` and the `weight` of the variables.
-solve_record <- function(record, mip, timeout, ...){
+solve_record <- function(record, mip, timeout){
   start <- Sys.time()
 
   el <- tryCatch({
     mip$set_values(record$values, record$weight, add_noise = FALSE)
-    mip$execute(timeout = timeout, ...)
+    mip$execute(timeout = timeout)
   }, error = function(e){
-    list(solution = FALSE, s = NA_integer_, adapt = logical())
+    list(solution = FALSE, outcome = "error", s = NA_integer_, adapt = logical())
   })
 
-  # No solution may be due to numerical instability: try again with a different scaling, but
-  # within the time limit for this record.
+  # No solution may be due to numerical instability: try again with other settings, but within
+  # the time limit for this record.
   time_left <- remaining_time(timeout, seconds_since(start))
-  if (!el$solution && !(el$s %in% LP_TIMEOUT) && time_left > 0){
-    warning(
-      "Dropping geometric `scaling` for record ", record$row,
-      " (?lpSolveAPI::lp.control.options)",
-      call. = FALSE
-    )
-    args <- utils::modifyList(
-      list(...),
-      list(
-        timeout = time_left,
-        scaling = c("range", "equilibrate", "integers")
-      )
-    )
-    el <- do.call(mip$execute, args)
+  if (!el$solution && el$outcome != "timeout" && time_left > 0){
+    alternative <- alternative_solver(mip$solver, record$row)
+    if (!is.null(alternative)){
+      original <- mip$solver
+      mip$solver <- alternative
+      el <- mip$execute(timeout = time_left)
+      mip$solver <- original # `mip` is also used for the next record
+    }
   }
 
   if (!el$solution){
@@ -205,7 +217,7 @@ solve_record <- function(record, mip, timeout, ...){
     )
   }
 
-  # the lp object uses a lot of memory and can not be sent between processes
+  # the solver object uses a lot of memory and can not be sent between processes
   el$lp <- NULL
   el$duration <- seconds_since(start)
   el$row <- record$row
@@ -287,6 +299,7 @@ solve_sequential <- function(records, mip, ...){
 collect_solutions <- function(sols, data){
   N <- nrow(data)
   status <- integer(N)
+  outcome <- rep("valid", N)
   duration <- numeric(N)
   solution <- rep(TRUE, N)
   adapt <- matrix(
@@ -302,16 +315,23 @@ collect_solutions <- function(sols, data){
     duration[r] <- sol$duration
     solution[r] <- sol$solution
     status[r] <- sol$s
+    outcome[r] <- sol$outcome
   }
 
   if (any(!solution)){
     warning(
       "For some records the procedure was unsuccessful, ",
-      "please check the '$solution' and '$status' of the errorlocations.\n",
+      "please check the '$outcome' of the errorlocation, see `?errorlocation`.\n",
       "Records: ",
       paste0(which(!solution), collapse = ", "),
       call. = FALSE
     )
   }
-  list(adapt = adapt, status = status, duration = duration, solution = solution)
+  list(
+    adapt    = adapt,
+    status   = status,
+    outcome  = outcome,
+    duration = duration,
+    solution = solution
+  )
 }

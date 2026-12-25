@@ -2,7 +2,7 @@
 % Please edit documentation in R/categorical.R
 \name{cat_coefficients}
 \alias{cat_coefficients}
-\title{Get coefficient matrix from categorical rules}
+\title{Coefficients of categorical rules}
 \usage{
 cat_coefficients(x, ...)
 }
@@ -11,8 +11,11 @@ cat_coefficients(x, ...)
 
 \item{...}{not used}
 }
+\value{
+\code{list} with the matrix \code{A}, the \code{operator} and the right hand side \code{b} of each rule.
+}
 \description{
-Get coefficient matrix from categorical edits, similar to
-linear_coefficients.
+Creates a matrix with a row for each categorical rule and a column for each category
+\verb{<variable>:<category>}.
 }
 \keyword{internal}

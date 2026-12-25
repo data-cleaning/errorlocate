@@ -2,20 +2,25 @@
 % Please edit documentation in R/soft-rule.R
 \name{expect_values}
 \alias{expect_values}
-\title{expect values}
+\title{Translate the values of a record into mip rules}
 \usage{
 expect_values(values, weights, delta_names = NULL, ...)
 }
 \arguments{
-\item{values}{named list of values.}
+\item{values}{named \code{list} with the values.}
 
-\item{weights}{named numeric of equal length as values.}
+\item{weights}{named \code{numeric} with the weights, default 1 for each value.}
 
-\item{delta_names}{alternative names for binary variables. (used for log)}
+\item{delta_names}{alternative names for the \code{.delta_} variables, used for logarithms.}
 
 \item{...}{not used}
 }
+\value{
+\code{list} of \code{\link[=mip_rule]{mip_rule()}} objects.
+}
 \description{
-expect values
+For each variable, e.g. \code{x} with value 10, this creates the rule "\code{x} is 10, unless \code{.delta_x} is
+1". The solver sets \code{.delta_x} to 1 if the value has to change. A variable with an infinite
+weight gets the rule \code{x == 10}.
 }
 \keyword{internal}

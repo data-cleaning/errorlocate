@@ -2,74 +2,107 @@
 % Please edit documentation in R/expand_weights.R
 \name{expand_weights}
 \alias{expand_weights}
-\title{Create a weight matrix}
+\title{Tell which variables you trust}
 \usage{
 expand_weights(dat, weight = NULL, as.data.frame = FALSE, ...)
 }
 \arguments{
-\item{dat}{\code{data.frame} the data to be checked}
+\item{dat}{\code{data.frame} with the data to be checked.}
 
-\item{weight}{weight specification, see details.}
+\item{weight}{the weights, see section "Ways to specify weights".}
 
-\item{as.data.frame}{if \code{TRUE} a \code{data.frame} will be returned.}
+\item{as.data.frame}{if \code{TRUE} the result is a \code{data.frame}, otherwise a \code{matrix}.}
 
-\item{...}{unused}
+\item{...}{not used}
 }
 \value{
-\code{matrix} or \code{data.frame} of same dimensions as \code{dat}
+\code{matrix} or \code{data.frame} with a weight for each value of \code{dat}.
 }
 \description{
-Expands a weight specification into a weight matrix to be used
-by \code{locate_errors} and \code{replace_errors}. Weights allow for "guiding" the
-error localization process, so that less reliable values/variables with lower
-weight are selected first. See details on the specification.
+A weight says how much you trust a value. When a record is invalid, values with a low weight are
+marked as an error before values with a high weight. \code{expand_weights()} turns a short
+description, such as \code{c(age = 2)}, into a table with a weight for each value in the data.
 }
 \details{
-If weight fine tuning is needed,
-a possible scenario is to generate a weight \code{data.frame} using \code{expand_weights} and
-adjust it before executing \code{\link[=locate_errors]{locate_errors()}} or \code{\link[=replace_errors]{replace_errors()}}.
-The following specifications for \code{weight} are supported:
+You often do not need this function: \code{\link[=locate_errors]{locate_errors()}} and \code{\link[=replace_errors]{replace_errors()}} accept the same
+\code{weight} and call \code{expand_weights()} for you. It is useful to check your weights, or as a start
+for weights that differ per record: create the table, adjust it, and use it as \code{weight}.
+}
+\section{Choosing weights}{
+
+
+\code{\link[=locate_errors]{locate_errors()}} searches for the errors with the lowest \emph{total} weight, so weights are added:
 \itemize{
-\item \code{NULL}: generates a weight matrix with \code{1}'s
-\item a named \code{numeric}, unmentioned columns will have weight 1
-\item an unnamed \code{numeric} with a length equal to \code{ncol(dat)}
-\item a \code{data.frame} with same number of rows as \code{dat}
-\item a \code{matrix} with same number of rows as \code{dat}
-\item \code{Inf}, \code{NA} weights are interpreted as variables that must not be
-changed. \code{Inf} weights perform much better than setting a weight
-to a large number.
+\item With \code{c(age = 3, income = 1, job = 1)} it rather changes both \code{income} and \code{job} (total 2) than
+\code{age} (3).
+\item With \code{c(age = 1.5, income = 1, job = 1)} it rather changes \code{age} (1.5) than both others (2).
+But if changing either \code{age} or \code{income} is enough, it chooses \code{income}.
+}
+
+If you have no reason to trust one variable more than another, do not use weights. Otherwise
+start with small differences, e.g. between 1 and 2, and look at the result. Weights should be
+positive.
+}
+
+\section{Ways to specify weights}{
+
+\itemize{
+\item \code{NULL} (default): all values have weight 1.
+\item a vector with names, e.g. \code{c(age = 2)}: the same weights for each record. Variables that are
+not mentioned have weight 1.
+\item a vector without names: one weight for each column of the data, in the same order.
+\item a \code{data.frame} or \code{matrix} with a row for each record: different weights per record. Columns
+that are not mentioned have weight 1.
 }
 }
+
+\section{Values that must not change}{
+
+
+Use weight \code{Inf} for a value that is certainly correct, e.g. an identification number or a value
+from an official register. It is never marked as an error. \code{NA} has the same meaning.
+
+\code{Inf} is better than a very large number: it makes the problem smaller, so it is faster and more
+accurate. If too many values are fixed there may be no solution left, see "outcome" in
+\code{\link[=errorlocation-class]{errorlocation-class()}}.
+}
+
 \examples{
-dat <- read.csv(text=
-"age,country
-  49,     NL
-  23,     DE
-", strip.white=TRUE)
+dat <- data.frame(
+  age     = c(49, 23),
+  country = c("NL", "DE")
+)
 
-weight <- c(age = 2, country = 1)
-expand_weights(dat, weight)
+# `age` is more reliable than `country`
+expand_weights(dat, c(age = 2, country = 1))
 
-weight <- c(2, 1)
-expand_weights(dat, weight, as.data.frame = TRUE)
+# The same without names: use the order of the columns
+expand_weights(dat, c(2, 1))
 
-# works too
-weight <- c(country=5)
-expand_weights(dat, weight)
+# Variables that are not mentioned have weight 1
+expand_weights(dat, c(country = 5))
 
-# specify a per row weight for country
-weight <- data.frame(country=c(1,5))
-expand_weights(dat, weight)
+# `country` must not be changed
+expand_weights(dat, c(country = Inf))
 
-# country should not be changed!
-weight <- c(country = Inf)
-expand_weights(dat, weight)
+# A different weight for `country` in each record
+expand_weights(dat, data.frame(country = c(1, 5)))
+
+# Create a table, adjust it and use it in `locate_errors()`:
+# the age of the second person is less reliable
+weight <- expand_weights(dat, c(age = 2), as.data.frame = TRUE)
+weight$age[2] <- 0.5
+weight
+
+rules <- validator(if (country == "DE") age >= 25)
+locate_errors(dat, rules, weight = weight)$errors
 }
 \seealso{
 Other error finding:
 \code{\link{errorlocation-class}},
 \code{\link[=errors_removed]{errors_removed()}},
 \code{\link[=locate_errors]{locate_errors()}},
-\code{\link[=replace_errors]{replace_errors()}}
+\code{\link[=replace_errors]{replace_errors()}},
+\code{\link[=solver_lpsolve]{solver_lpsolve()}}
 }
 \concept{error finding}

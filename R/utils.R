@@ -69,12 +69,6 @@ check_timeout <- function(timeout){
   if (timeout == 0) Inf else timeout
 }
 
-# lpSolve only accepts whole seconds and uses 0 for "no limit"
-lp_timeout <- function(timeout){
-  timeout <- check_timeout(timeout)
-  if (is.finite(timeout)) ceiling(timeout) else 0
-}
-
 # whole seconds that are left for a second attempt
 remaining_time <- function(timeout, elapsed){
   max(floor(timeout - elapsed), 0)

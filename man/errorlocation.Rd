@@ -4,41 +4,62 @@
 \name{errorlocation-class}
 \alias{errorlocation-class}
 \alias{create_errorlocation}
-\title{Error location object}
+\title{The result of locating errors}
 \description{
-\code{errorlocation} contains the result of error localization.
-It stores, per cell, whether a value is flagged as erroneous (\code{TRUE}), valid
-(\code{FALSE}), or missing (\code{NA}).
-}
-\details{
-\itemize{
-\item A record-based error is restricted to one observation.
-\code{\link[=errorlocate]{errorlocate()}} using the Fellegi-Holt algorithm assumes errors are
-record-based.
-\item A variable-based error is a flaw in a uni- or multivariate
-distribution. Correcting it typically requires changing multiple observations
-or aggregate totals.
+An \code{errorlocation} object describes which values are wrong according to \code{\link[=locate_errors]{locate_errors()}}. You do
+not create it yourself: it is the result of \code{\link[=locate_errors]{locate_errors()}} and \code{\link[=errors_removed]{errors_removed()}}.
 }
 
-Current implementation assumes record-based errors.
-Retrieve error locations with \code{\link[validate:values]{validate::values()}}, which returns a matrix
-with the same dimensions as the checked \code{data.frame}.
-For errors that are purely column-based, or dataset-based, \code{errorlocation}
-returns a matrix with all
-rows or cells set to \code{TRUE}.
-\code{\link[validate:values]{validate::values()}} returns \code{NA} for missing values.
+\section{What can you do with it?}{
+
+
+With \code{le <- locate_errors(data, rules)}:
+\itemize{
+\item \code{print(le)} shows the number of errors and missing values.
+\item \code{summary(le)} counts the errors per variable and the number of errors per record.
+\item \code{le$errors} or \code{values(le)} is a matrix with the errors.
+\item \code{values(le, na_as_error = TRUE)} is the same, but missing values are marked as errors.
+\item \code{as.data.frame(le)} gives the errors as a \code{data.frame}.
+\item \code{replace_errors(data, le)} removes the errors from the data.
+}
 }
 
 \section{Fields}{
 
 
+These all have one row or element for each record of the data:
 \itemize{
-\item \verb{$errors}: \code{matrix} indicating which values are erroneous (\code{TRUE}),
-missing (\code{NA}) or valid (\code{FALSE})
-\item \verb{$weight}: The total weight per record. A weight of 0 means no errors were
-detected. For invalid records it includes the weight of missing values.
-\item \verb{$status}: The \link[lpSolveAPI:solve.lpExtPtr]{status} of the MIP solver for this record.
-\item \verb{$duration}: The number of seconds for processing each record.
+\item \verb{$errors}: \code{matrix} with the same rows and columns as the data. \code{TRUE} is an error, \code{FALSE} is
+no error and \code{NA} means that the value was already missing in the data.
+\item \verb{$weight}: the total weight of the errors. It is 0 for a valid record. For an invalid record it
+includes the weight of its missing values.
+\item \verb{$outcome}: how the search for errors ended, see below.
+\item \verb{$duration}: the number of seconds that was needed.
+\item \verb{$status}: the code returned by the solver. Most users should look at \verb{$outcome}, because the
+meaning of this code depends on the solver. For lpSolve see \code{\link[lpSolveAPI:solve.lpExtPtr]{lpSolveAPI::solve.lpExtPtr()}}.
+}
+}
+
+\section{What does the outcome mean?}{
+
+
+Errors were found, or there are none:
+\itemize{
+\item \code{"valid"}: the record satisfies all rules.
+\item \code{"optimal"}: the best solution was found.
+\item \code{"feasible"}: a solution was found, but there may be a better one. Usually the time limit was
+reached: try a higher \code{timeout} or another solver.
+}
+
+No solution was found. Do not use \verb{$errors} for these records, because all variables used in the
+rules can be marked:
+\itemize{
+\item \code{"infeasible"}: no change of the values can satisfy all rules. The rules may contradict each
+other, or too many variables have weight \code{Inf}.
+\item \code{"timeout"}: the time limit was reached: try a higher \code{timeout} or another solver.
+\item \code{"error"}: the solver failed, for example because of very large and very small numbers in one
+record. Try another solver, or change the unit of some variables, e.g. from euros to thousands
+of euros.
 }
 }
 
@@ -47,6 +68,7 @@ Other error finding:
 \code{\link[=errors_removed]{errors_removed()}},
 \code{\link[=expand_weights]{expand_weights()}},
 \code{\link[=locate_errors]{locate_errors()}},
-\code{\link[=replace_errors]{replace_errors()}}
+\code{\link[=replace_errors]{replace_errors()}},
+\code{\link[=solver_lpsolve]{solver_lpsolve()}}
 }
 \concept{error finding}

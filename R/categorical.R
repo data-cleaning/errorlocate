@@ -83,19 +83,24 @@ Only use character or logical values in %in% rules to prevent this warning.",
   }
 }
 
-#' Check if rules are categorical
+#' Which rules are categorical?
 #'
-#' Check if rules are categorical
+#' `is_categorical()` checks for each rule if it is purely about categories or `TRUE`/`FALSE`
+#' values, and not about numbers.
 #'
-#' @note `errorlocate` supports linear,
-#' categorical and conditional rules to be used in finding errors. Other rule types
-#' are ignored during error finding.
-#' @export
-#' @param x validator or expression object
+#' Examples are `sex %in% c("male", "female")` and `if (pregnant == TRUE) sex == "female"`. The last
+#' one contains an `if`, but it is categorical because all its parts are categorical.
+#'
+#' Store categories in your data as `character` or `factor`. Categories that are stored as numbers,
+#' e.g. 1 and 2, give an error in [locate_errors()].
+#'
+#' @inheritSection is_linear Which rules can errorlocate use?
+#' @param x rules made with [validate::validator()], or an `expression`.
 #' @param ... not used
-#' @return logical indicating which rules are purely categorical/logical
+#' @return `logical` with a value for each rule: `TRUE` if the rule is categorical.
 #' @example examples/categorical.R
 #' @family rule type
+#' @export
 is_categorical <- function(x, ...){
 
   if (is.expression(x)){
@@ -108,13 +113,14 @@ is_categorical <- function(x, ...){
   })
 }
 
-#' Get coefficient matrix from categorical rules
+#' Coefficients of categorical rules
 #'
-#' Get coefficient matrix from categorical edits, similar to
-#' linear_coefficients.
+#' Creates a matrix with a row for each categorical rule and a column for each category
+#' `<variable>:<category>`.
 #'
 #' @param x validator object
 #' @param ... not used
+#' @return `list` with the matrix `A`, the `operator` and the right hand side `b` of each rule.
 #' @keywords internal
 cat_coefficients <- function(x, ...){
   stopifnot(inherits(x, "expressionset"))
@@ -122,11 +128,13 @@ cat_coefficients <- function(x, ...){
   get_mr_matrix(mr)
 }
 
-#' get categorical rules as mip_rules
+#' Translate categorical rules into mip rules
 #'
-#' @param x expressionset object
+#' Rules that are not categorical are skipped.
+#'
+#' @param x validator object
 #' @param ... not used
-#' @return list of mip_rule
+#' @return `list` of [mip_rule()] objects.
 #' @keywords internal
 cat_as_mip_rules <- function(x, ...){
   cat_rules <- x[is_categorical(x)]

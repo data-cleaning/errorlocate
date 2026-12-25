@@ -1,75 +1,64 @@
+# 1. Write down the rules
 rules <- validator(
   profit + cost == turnover,
   cost >= 0.6 * turnover, # cost should be at least 60% of turnover
-  turnover >= 0 # cannot be negative.
+  turnover >= 0           # cannot be negative
 )
+
+# This record is invalid: 755 + 125 is not 200
 data <- data.frame(
   profit   = 755,
   cost     = 125,
   turnover = 200
 )
 
-# use set.seed to make results reproducible
+# 2. Find the errors. `set.seed()` makes the result reproducible
 set.seed(42)
 le <- locate_errors(data, rules)
 
-print(le)
+# `profit` is wrong: it is the only variable that can repair the record on its own. (75 was
+# probably typed as 755)
+le$errors
 summary(le)
 
-v_categorical <- validator(
+# 3. Remove the errors
+replace_errors(data, le)
+
+
+# Rules can also be about categories ...
+rules <- validator(
   branch %in% c("government", "industry"),
   tax %in% c("none", "VAT"),
   if (tax == "VAT") branch == "industry"
 )
-
-data <- read.csv(text=
-"   branch, tax
-government, VAT
-industry  , VAT
-", strip.white = TRUE)
-locate_errors(data, v_categorical)$errors
-
-v_logical <- validator(
-  citizen %in% c(TRUE, FALSE),
-  voted %in% c(TRUE, FALSE),
-  if (voted == TRUE) citizen == TRUE
+data <- data.frame(
+  branch = c("government", "industry"),
+  tax    = c("VAT", "VAT")
 )
-
-data <- data.frame(voted = TRUE, citizen = FALSE)
-
+# the first record is invalid: `branch` or `tax` is wrong. One of them is chosen at random
 set.seed(42)
-locate_errors(data, v_logical, weight=c(2,1))$errors
+locate_errors(data, rules)$errors
 
-# try a conditional rule
-v <- validator(
+
+# ... or combine categories and numbers
+rules <- validator(
   married %in% c(TRUE, FALSE),
-  if (married==TRUE) age >= 17
+  if (married == TRUE) age >= 17
 )
-data <- data.frame( married = TRUE, age = 16)
+data <- data.frame(
+  married = c(TRUE, TRUE),
+  age     = c(16, 14)
+)
 
-set.seed(42)
-locate_errors(data, v, weight=c(married=1, age=2))$errors
+# Weights: we trust `age` more than `married`, so `married` is marked as an error
+locate_errors(data, rules, weight = c(married = 1, age = 2))$errors
 
+# `age` is certainly correct: it is never marked
+locate_errors(data, rules, weight = c(age = Inf))$errors
 
-# different weights per row
-data <- read.csv(text=
-"married, age
-    TRUE,  16
-    TRUE,  14
-", strip.white = TRUE)
-
-weight <- read.csv(text=
-"married, age
-       1,   2
-       2,   1
-", strip.white = TRUE)
-
-set.seed(42)
-locate_errors(data, v, weight = weight)$errors
-
-# fixate / exclude a variable from error localization
-# using an Inf weight
-weight <- c(age = Inf)
-
-set.seed(42)
-locate_errors(data, v, weight = weight)$errors
+# Weights can differ per record: use one row for each record
+weight <- data.frame(
+  married = c(1, 2),
+  age     = c(2, 1)
+)
+locate_errors(data, rules, weight = weight)$errors

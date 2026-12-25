@@ -1,8 +1,16 @@
-#' Create a rule used by mip
+#' Create one (in)equality of a mixed integer problem
 #'
-#' Create a rule used by mip
-#' @param a named vector with coefficients
-#' @param op operator in ("<=", "==", ">=", ">", "<")
+#' A `mip_rule` stores `a[1]*x1 + a[2]*x2 + ... <op> b`, e.g. `x - 2*y <= 3`.
+#'
+#' @param a `numeric` with the coefficients, its names are the variables.
+#' @param op operator: `"<="`, `"=="`, `">="`, `">"` or `"<"`.
+#' @param b `numeric`, the right hand side.
+#' @param rule name of the rule.
+#' @param type `character` with the type of each variable: `"double"` (default) or `"binary"` (0 or
+#' 1).
+#' @param weight weight of the rule. `Inf` (default) means that the rule must be satisfied.
+#' @param ... not used
+#' @return a `mip_rule` object.
 #' @keywords internal
 mip_rule <- function(a, op, b, rule, type, weight=Inf, ...){
   if (missing(type)){
@@ -88,11 +96,8 @@ get_mr_matrix <- function(x, ...){
   list(A=A, operator=op, b=b)
 }
 
+# type ("double" or "binary") of each variable in a list of mip_rule objects
 get_mr_type <- function(x, ...){
-  type <- unlist(sapply(x, function(mr){
-    mr$type
-  }, simplify = FALSE))
-  vars <- names(type)
-  df <- unique(data.frame(vars=vars, type=type, stringsAsFactors = FALSE))
-  setNames(df$type, df$vars)
+  type <- unlist(lapply(x, function(mr) mr$type))
+  type[!duplicated(names(type))]
 }

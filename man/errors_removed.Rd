@@ -2,48 +2,47 @@
 % Please edit documentation in R/errorlocation.R
 \name{errors_removed}
 \alias{errors_removed}
-\title{Get location of removed errors from a 'cleaned' data set}
+\title{See which errors were removed}
 \usage{
 errors_removed(x, ...)
 }
 \arguments{
-\item{x}{\code{data.frame} that was checked for errors}
+\item{x}{\code{data.frame}, the result of \code{\link[=replace_errors]{replace_errors()}}.}
 
 \item{...}{not used}
 }
 \value{
-\code{\link[=errorlocation-class]{errorlocation-class()}} object
+an \code{\link[=errorlocation-class]{errorlocation-class()}} object, or \code{NULL} if \code{x} is not the result of
+\code{\link[=replace_errors]{replace_errors()}}.
 }
 \description{
-\code{errors_removed} retrieves the errors detected by \code{\link[=replace_errors]{replace_errors()}}
+\code{\link[=replace_errors]{replace_errors()}} stores the errors that it removed together with the data. \code{errors_removed()}
+retrieves them.
+}
+\details{
+Use it directly on the result of \code{\link[=replace_errors]{replace_errors()}}. The information can be lost when you change
+the data afterwards, for example when you select rows.
 }
 \examples{
 rules <- validator(
   profit + cost == turnover,
-  cost - 0.6*turnover >= 0,
-  cost>= 0,
+  cost >= 0.6 * turnover,
   turnover >= 0
 )
-data <- data.frame(profit=755, cost=125, turnover=200)
+data <- data.frame(profit = 755, cost = 125, turnover = 200)
+cleaned <- replace_errors(data, rules)
 
-data_no_error <- replace_errors(data,rules)
-
-# faulty data was replaced with NA
-data_no_error
-
-errors_removed(data_no_error)
-
-# a bit more control, you can supply the result of locate_errors
-# to replace_errors, which is a good thing, otherwise replace_errors will call
-# locate_errors internally.
-error_locations <- locate_errors(data, rules)
-replace_errors(data, error_locations)
+# Which values were removed?
+removed <- errors_removed(cleaned)
+removed$errors
+summary(removed)
 }
 \seealso{
 Other error finding:
 \code{\link{errorlocation-class}},
 \code{\link[=expand_weights]{expand_weights()}},
 \code{\link[=locate_errors]{locate_errors()}},
-\code{\link[=replace_errors]{replace_errors()}}
+\code{\link[=replace_errors]{replace_errors()}},
+\code{\link[=solver_lpsolve]{solver_lpsolve()}}
 }
 \concept{error finding}

@@ -56,6 +56,7 @@ log_constraint_rules <- function(
   exp_f <- switch(
     logfn,
     log10 = function(x){10^x},
+    log2  = function(x){2^x},
     log1p = expm1,
     exp
   )

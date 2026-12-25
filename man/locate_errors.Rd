@@ -12,7 +12,8 @@ locate_errors(
   ...,
   cl = NULL,
   Ncpus = getOption("Ncpus", 1),
-  timeout = 60
+  timeout = 60,
+  solver = "lpsolve"
 )
 
 \S4method{locate_errors}{data.frame,validator}(
@@ -23,7 +24,8 @@ locate_errors(
   ...,
   cl = NULL,
   Ncpus = getOption("Ncpus", 1),
-  timeout = 60
+  timeout = 60,
+  solver = "lpsolve"
 )
 
 \S4method{locate_errors}{data.frame,ErrorLocalizer}(
@@ -34,149 +36,186 @@ locate_errors(
   ...,
   cl = NULL,
   Ncpus = getOption("Ncpus", 1),
-  timeout = 60
+  timeout = 60,
+  solver = "lpsolve"
 )
 }
 \arguments{
-\item{data}{data to be checked}
+\item{data}{\code{data.frame} with the data to be checked.}
 
-\item{x}{validation rules or errorlocalizer object to be used for finding
-possible errors.}
+\item{x}{rules made with \code{\link[validate:validator]{validate::validator()}}. Linear, categorical and conditional rules can
+be used, see \code{\link[=is_linear]{is_linear()}} for an explanation. Advanced: an \code{ErrorLocalizer} object.}
 
-\item{...}{optional parameters that are passed to \code{\link[lpSolveAPI:lp.control]{lpSolveAPI::lp.control()}} (see details)}
+\item{...}{advanced settings: \code{add_noise = FALSE} switches off the random choice between equally
+good solutions. Setting lpSolve options here is deprecated, use \code{solver = solver_lpsolve(...)}.}
 
-\item{cl}{optional parallel / cluster.}
+\item{cl}{optional, a cluster or a number of processes. See section "When it takes too long".}
 
-\item{Ncpus}{number of nodes to use. See details}
+\item{Ncpus}{number of processors to use. The default is \code{getOption("Ncpus", 1)}: 1, unless you
+have changed this option. It is ignored when \code{cl} is given.}
 
-\item{timeout}{maximum number of seconds that is spent on a record, default 60. If time runs out
-the best solution so far is used; when there is none, \verb{$solution} is \code{FALSE} for that record. lpSolve
-checks the time only now and then, so it can take slightly longer. Use \code{Inf} for no limit.}
+\item{timeout}{maximum number of seconds for one record, default 60. Use \code{Inf} for no limit.
+lpSolve checks the time only now and then, so it can take slightly longer.}
 
-\item{weight}{\code{numeric} optional weight specification to be used in the
-error localization (see \code{\link[=expand_weights]{expand_weights()}}).}
+\item{solver}{the solver to use: \code{"lpsolve"} (default), \code{"highs"}, or a solver with options, see
+\code{\link[=solver_lpsolve]{solver_lpsolve()}}. For most data the default is fine.}
 
-\item{ref}{not supported (yet), gives an error when it is used.}
+\item{weight}{optional, how much you trust each variable, e.g. \code{c(age = 2, income = 1)}. See
+section "Weights" and \code{\link[=expand_weights]{expand_weights()}}.}
+
+\item{ref}{not supported yet: gives an error when it is used.}
 }
 \value{
-\code{\link[=errorlocation-class]{errorlocation-class()}} object describing the errors found.
+an \code{\link[=errorlocation-class]{errorlocation-class()}} object that describes the errors.
 }
 \description{
-Locate fields in a data.frame that are likely erroneous under a set of
-validation rules. The method returns an \code{\link[=errorlocation-class]{errorlocation-class()}} object,
-computed with localizer \code{x}.
+\code{locate_errors()} checks each record (row) of your data with a set of rules. If a record breaks a
+rule, it searches for the values that are most likely wrong. Your data is not changed: use
+\code{\link[=replace_errors]{replace_errors()}} to remove the errors.
 }
-\details{
-Use \code{\link[=replace_errors]{replace_errors()}} to remove flagged fields, typically by setting them to
-\code{NA}. Use \code{\link[base:set.seed]{base::set.seed()}} beforehand to make calls reproducible.
+\section{How are the errors chosen?}{
 
-Use an \code{Inf} \code{weight} specification to fix variables that should not be
-changed.
-See \code{\link[=expand_weights]{expand_weights()}} for more details.
 
-\code{locate_errors} uses \code{lpSolveAPI} to formulate and solve a mixed integer
-problem. See the vignettes for details.
-The solver has many options, see \code{\link[lpSolveAPI:lp.control.options]{lpSolveAPI::lp.control.options()}}.
-Noteworthy options include:
+For each invalid record \code{locate_errors()} searches for the smallest set of values that has to
+change to satisfy all rules. If you supply weights, it searches for the set with the lowest total
+weight.
+
+An error is therefore a \emph{suggestion}: the most likely explanation given your rules and weights.
+More and better rules give better suggestions. Variables that are not used in any rule are never
+marked as an error.
+}
+
+\section{Reading the result}{
+
+
+The result is an \code{\link[=errorlocation-class]{errorlocation-class()}} object, say \code{le}:
 \itemize{
-\item \code{break.at.value}: set this to \verb{minimum weight + 1} to improve speed.
-\item \code{presolve}: default in \code{errorlocate} is \code{"rows"}. Set to \code{"none"} when you have
-solutions where all variables are deemed wrong.
+\item \code{summary(le)} counts the errors per variable and per record.
+\item \code{le$errors} has a row for each record and a column for each variable. \code{TRUE} is an error,
+\code{FALSE} is no error and \code{NA} means that the value was already missing.
+\item \code{le$outcome} tells how the search ended for each record. Check this when you get a warning: if
+no solution was found, \emph{all} variables used in the rules can be marked as an error.
+}
 }
 
-\code{locate_errors} can run on multiple cores using package \code{parallel}.
+\section{Which variables do you trust?}{
+
+
+By default all variables are equally likely to be wrong. With \code{weight} you can change that:
 \itemize{
-\item The easiest option is setting \code{Ncpus} to the number of desired cores.
-\item Alternatively one can create a cluster object (\code{\link[parallel:makeCluster]{parallel::makeCluster()}})
-and use \code{cl} to pass the cluster object.
-\item Or set \code{cl} to an integer which results in \code{\link[parallel:mclapply]{parallel::mclapply()}}, which only works
-on non-Windows systems.
+\item \code{weight = c(age = 2, income = 1)}: \code{age} is more reliable, so \code{income} is marked first.
+\item \code{weight = c(age = Inf)}: \code{age} is certainly correct and is never marked.
 }
+
+Variables that you do not mention have weight 1. See \code{\link[=expand_weights]{expand_weights()}} for other possibilities,
+such as different weights per record.
 }
+
+\section{Getting the same result each time}{
+
+
+Sometimes there are several solutions that are equally good. For example, if \code{profit + cost} is
+not equal to \code{turnover} and there are no other rules, each of the three can be wrong.
+\code{locate_errors()} then chooses one at random.
+
+Use \code{\link[base:set.seed]{base::set.seed()}} before calling \code{locate_errors()} to get the same choice each time. The
+result does not depend on the number of processors.
+}
+
+\section{When it takes too long}{
+
+
+The time needed increases with the number of connected rules and with the number of errors in a
+record. You can:
+\itemize{
+\item use several processors, e.g. \code{Ncpus = 4}. This divides the records over 4 R processes.
+\item try another solver: \code{solver = "highs"}, see \code{\link[=solver_lpsolve]{solver_lpsolve()}}.
+\item set a lower \code{timeout}. The best solution found so far is then used, but there may be a better
+one.
+}
+
+\code{le$duration} contains the number of seconds for each record.
+
+For more control over parallel processing use \code{cl}. It accepts a cluster made with
+\code{\link[parallel:makeCluster]{parallel::makeCluster()}}, which you can reuse for several calls. On macOS and Linux it can also
+be a number: the R process is then copied with \code{\link[parallel:mclapply]{parallel::mclapply()}}.
+}
+
 \examples{
+# 1. Write down the rules
 rules <- validator(
   profit + cost == turnover,
   cost >= 0.6 * turnover, # cost should be at least 60\% of turnover
-  turnover >= 0 # cannot be negative.
+  turnover >= 0           # cannot be negative
 )
+
+# This record is invalid: 755 + 125 is not 200
 data <- data.frame(
   profit   = 755,
   cost     = 125,
   turnover = 200
 )
 
-# use set.seed to make results reproducible
+# 2. Find the errors. `set.seed()` makes the result reproducible
 set.seed(42)
 le <- locate_errors(data, rules)
 
-print(le)
+# `profit` is wrong: it is the only variable that can repair the record on its own. (75 was
+# probably typed as 755)
+le$errors
 summary(le)
 
-v_categorical <- validator(
+# 3. Remove the errors
+replace_errors(data, le)
+
+
+# Rules can also be about categories ...
+rules <- validator(
   branch \%in\% c("government", "industry"),
   tax \%in\% c("none", "VAT"),
   if (tax == "VAT") branch == "industry"
 )
-
-data <- read.csv(text=
-"   branch, tax
-government, VAT
-industry  , VAT
-", strip.white = TRUE)
-locate_errors(data, v_categorical)$errors
-
-v_logical <- validator(
-  citizen \%in\% c(TRUE, FALSE),
-  voted \%in\% c(TRUE, FALSE),
-  if (voted == TRUE) citizen == TRUE
+data <- data.frame(
+  branch = c("government", "industry"),
+  tax    = c("VAT", "VAT")
 )
-
-data <- data.frame(voted = TRUE, citizen = FALSE)
-
+# the first record is invalid: `branch` or `tax` is wrong. One of them is chosen at random
 set.seed(42)
-locate_errors(data, v_logical, weight=c(2,1))$errors
+locate_errors(data, rules)$errors
 
-# try a conditional rule
-v <- validator(
+
+# ... or combine categories and numbers
+rules <- validator(
   married \%in\% c(TRUE, FALSE),
-  if (married==TRUE) age >= 17
+  if (married == TRUE) age >= 17
 )
-data <- data.frame( married = TRUE, age = 16)
+data <- data.frame(
+  married = c(TRUE, TRUE),
+  age     = c(16, 14)
+)
 
-set.seed(42)
-locate_errors(data, v, weight=c(married=1, age=2))$errors
+# Weights: we trust `age` more than `married`, so `married` is marked as an error
+locate_errors(data, rules, weight = c(married = 1, age = 2))$errors
 
+# `age` is certainly correct: it is never marked
+locate_errors(data, rules, weight = c(age = Inf))$errors
 
-# different weights per row
-data <- read.csv(text=
-"married, age
-    TRUE,  16
-    TRUE,  14
-", strip.white = TRUE)
-
-weight <- read.csv(text=
-"married, age
-       1,   2
-       2,   1
-", strip.white = TRUE)
-
-set.seed(42)
-locate_errors(data, v, weight = weight)$errors
-
-# fixate / exclude a variable from error localization
-# using an Inf weight
-weight <- c(age = Inf)
-
-set.seed(42)
-locate_errors(data, v, weight = weight)$errors
+# Weights can differ per record: use one row for each record
+weight <- data.frame(
+  married = c(1, 2),
+  age     = c(2, 1)
+)
+locate_errors(data, rules, weight = weight)$errors
 }
 \seealso{
-\code{\link[parallel:detectCores]{parallel::detectCores()}}
+\code{vignette("errorlocate", package = "errorlocate")} for an introduction,
+\code{\link[parallel:detectCores]{parallel::detectCores()}} for the number of processors of your computer.
 
 Other error finding:
 \code{\link{errorlocation-class}},
 \code{\link[=errors_removed]{errors_removed()}},
 \code{\link[=expand_weights]{expand_weights()}},
-\code{\link[=replace_errors]{replace_errors()}}
+\code{\link[=replace_errors]{replace_errors()}},
+\code{\link[=solver_lpsolve]{solver_lpsolve()}}
 }
 \concept{error finding}

@@ -225,7 +225,7 @@ Once we execute the mip project, the lp solver is executed on the problem:
 res <- mip$execute()
 ```
 
-Extra arguments are passed through to `lpSolveAPI`. The result object contains several properties:
+Extra arguments are options for the solver, see `solver_lpsolve()`. The result object contains several properties:
 
 ```{r}
 names(res)
@@ -237,7 +237,8 @@ names(res)
 res$solution
 ```
 
-`res$s` indicates the `lpSolveAPI` status, what kind of solution was found.
+`res$outcome` indicates what kind of solution was found, e.g. `"optimal"` or `"infeasible"`. `res$s` is the 
+status code of the solver, here `lpSolveAPI`.
 
 ```{r}
 res$s

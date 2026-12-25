@@ -1,37 +1,50 @@
-#' Error location object
+#' The result of locating errors
 #'
-#' `errorlocation` contains the result of error localization.
-#' It stores, per cell, whether a value is flagged as erroneous (`TRUE`), valid
-#' (`FALSE`), or missing (`NA`).
+#' An `errorlocation` object describes which values are wrong according to [locate_errors()]. You do
+#' not create it yourself: it is the result of [locate_errors()] and [errors_removed()].
 #'
-#' \itemize{
-#' \item A record-based error is restricted to one observation.
-#' [errorlocate()] using the Fellegi-Holt algorithm assumes errors are
-#' record-based.
-#' \item A variable-based error is a flaw in a uni- or multivariate
-#' distribution. Correcting it typically requires changing multiple observations
-#' or aggregate totals.
-#' }
+#' @section What can you do with it?:
 #'
+#' With `le <- locate_errors(data, rules)`:
 #'
-#' Current implementation assumes record-based errors.
-#' Retrieve error locations with [validate::values()], which returns a matrix
-#' with the same dimensions as the checked `data.frame`.
-#' For errors that are purely column-based, or dataset-based, `errorlocation`
-#' returns a matrix with all
-#' rows or cells set to `TRUE`.
-#' [validate::values()] returns `NA` for missing values.
+#' - `print(le)` shows the number of errors and missing values.
+#' - `summary(le)` counts the errors per variable and the number of errors per record.
+#' - `le$errors` or `values(le)` is a matrix with the errors.
+#' - `values(le, na_as_error = TRUE)` is the same, but missing values are marked as errors.
+#' - `as.data.frame(le)` gives the errors as a `data.frame`.
+#' - `replace_errors(data, le)` removes the errors from the data.
 #'
 #' @section Fields:
 #'
-#' \itemize{
-#'   \item `$errors`: `matrix` indicating which values are erroneous (`TRUE`),
-#'   missing (`NA`) or valid (`FALSE`)
-#'   \item `$weight`: The total weight per record. A weight of 0 means no errors were
-#'   detected. For invalid records it includes the weight of missing values.
-#'   \item `$status`: The [status][lpSolveAPI::solve.lpExtPtr] of the MIP solver for this record.
-#'   \item `$duration`: The number of seconds for processing each record.
-#' }
+#' These all have one row or element for each record of the data:
+#'
+#' - `$errors`: `matrix` with the same rows and columns as the data. `TRUE` is an error, `FALSE` is
+#'   no error and `NA` means that the value was already missing in the data.
+#' - `$weight`: the total weight of the errors. It is 0 for a valid record. For an invalid record it
+#'   includes the weight of its missing values.
+#' - `$outcome`: how the search for errors ended, see below.
+#' - `$duration`: the number of seconds that was needed.
+#' - `$status`: the code returned by the solver. Most users should look at `$outcome`, because the
+#'   meaning of this code depends on the solver. For lpSolve see [lpSolveAPI::solve.lpExtPtr()].
+#'
+#' @section What does the outcome mean?:
+#'
+#' Errors were found, or there are none:
+#'
+#' - `"valid"`: the record satisfies all rules.
+#' - `"optimal"`: the best solution was found.
+#' - `"feasible"`: a solution was found, but there may be a better one. Usually the time limit was
+#'   reached: try a higher `timeout` or another solver.
+#'
+#' No solution was found. Do not use `$errors` for these records, because all variables used in the
+#' rules can be marked:
+#'
+#' - `"infeasible"`: no change of the values can satisfy all rules. The rules may contradict each
+#'   other, or too many variables have weight `Inf`.
+#' - `"timeout"`: the time limit was reached: try a higher `timeout` or another solver.
+#' - `"error"`: the solver failed, for example because of very large and very small numbers in one
+#'   record. Try another solver, or change the unit of some variables, e.g. from euros to thousands
+#'   of euros.
 #'
 #' @exportClass errorlocation
 #' @family error finding
@@ -42,6 +55,7 @@ create_errorlocation <- setRefClass('errorlocation',
     ._values = 'matrix',
     ._weight = 'numeric',
     ._status = 'integer',
+    ._outcome = 'character',
     ._solution = 'logical',
     ._duration = 'numeric',
     ._suggestion = 'list',
@@ -54,6 +68,9 @@ create_errorlocation <- setRefClass('errorlocation',
     status = function(){
       ._status
     },
+    outcome = function(){
+      ._outcome
+    },
     duration = function(){
       ._duration
     }
@@ -65,11 +82,13 @@ create_errorlocation <- setRefClass('errorlocation',
       weight= rep(1, NROW(values)),
       suggestion=list(),
       duration=numeric(),
-      solution = logical()
+      solution = logical(),
+      outcome = character()
     ){
       ._call <<- sys.call(-7)
       ._values <<- values
       ._status <<- status
+      ._outcome <<- outcome
       ._duration <<- duration
       ._weight <<- weight
       ._suggestion <<- suggestion
@@ -82,6 +101,10 @@ create_errorlocation <- setRefClass('errorlocation',
       n_fail <- sum(!._solution)
       if (n_fail > 0){
         cat("Failed to find a solution for ", n_fail, "record(s).\n")
+      }
+      n_feasible <- sum(._outcome == "feasible")
+      if (n_feasible > 0){
+        cat("For ", n_feasible, "record(s) there may be a better solution, see '$outcome'.\n")
       }
       cat("Use 'summary', 'values', '$errors' or '$weight', to explore and retrieve the errors.")
     }
@@ -133,13 +156,19 @@ print.summary.errorlocation <- function(x, ...){
 
 setMethod("summary", "errorlocation", summary.errorlocation)
 
-#' Get location of removed errors from a 'cleaned' data set
+#' See which errors were removed
 #'
-#' `errors_removed` retrieves the errors detected by [replace_errors()]
-#' @param x `data.frame` that was checked for errors
+#' [replace_errors()] stores the errors that it removed together with the data. `errors_removed()`
+#' retrieves them.
+#'
+#' Use it directly on the result of [replace_errors()]. The information can be lost when you change
+#' the data afterwards, for example when you select rows.
+#'
+#' @param x `data.frame`, the result of [replace_errors()].
 #' @param ... not used
-#' @return [errorlocation-class()] object
-#' @example ./examples/replace_errors.R
+#' @return an [errorlocation-class()] object, or `NULL` if `x` is not the result of
+#' [replace_errors()].
+#' @example ./examples/errors_removed.R
 #' @family error finding
 #' @export
 errors_removed <- function(x, ...){

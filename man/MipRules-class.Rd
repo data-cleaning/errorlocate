@@ -4,35 +4,60 @@
 \name{MipRules-class}
 \alias{MipRules-class}
 \alias{miprules}
-\title{Create a mip object from a validator object}
+\title{Rules as a mixed integer problem}
 \description{
-Create a \code{MipRules} object from \code{\link[validate:validator]{validate::validator()}} rules.
-This utility class translates rules into a mixed integer problem.
+\code{miprules()} translates rules made with \code{\link[validate:validator]{validate::validator()}} into a mixed integer problem
+(MIP). This is the internal engine of the package.
 }
 \details{
-Most users should use \code{\link[=locate_errors]{locate_errors()}}, which handles translation and
-execution automatically. \code{MipRules} is mainly for advanced users who want to
-inspect or customize the optimization setup.
+Most users do not need it: use \code{\link[=locate_errors]{locate_errors()}} to find errors, and \code{\link[=inspect_mip]{inspect_mip()}} to see how a
+record is translated. Use \code{miprules()} if you want to do these steps yourself, for example to
+solve many variations of a record.
+}
+
+\section{Steps}{
+
+\enumerate{
+\item \code{mip <- miprules(rules)} translates the rules.
+\item \code{mip$set_values(values, weights)} adds the values of a record, and their weights.
+\item \code{mip$execute()} solves the problem.
+}
 }
 
 \section{Methods}{
 
-The \code{MipRules} class contains the following methods:
 \itemize{
-\item \verb{$execute(timeout = 60, ...)} solves the mixed integer problem, using at most \code{timeout}
-seconds. Other arguments are passed to \code{\link[lpSolveAPI:lp.control]{lpSolveAPI::lp.control()}}.
-\item \verb{$to_lp()} transforms the object into an \code{lp_solve} problem object.
-\item \verb{$is_infeasible} checks whether the current rule system is infeasible.
-\item \verb{$set_values()} sets observed values and weights (objective function).
+\item \verb{$set_values(values, weights)} sets the values of a record and their weights. Both have the
+names of the variables. Without weights all variables have weight 1. Without values the record
+is removed.
+\item \verb{$execute(timeout = 60, ...)} solves the problem within \code{timeout} seconds. Other arguments are
+options for the solver, see \code{\link[=solver_lpsolve]{solver_lpsolve()}}. The result is a list with, among others:
+\itemize{
+\item \verb{$errors}: which variables are wrong.
+\item \verb{$outcome}: how the search ended, see \code{\link[=errorlocation-class]{errorlocation-class()}}.
+\item \verb{$values}: values of all variables in the problem, that satisfy the rules.
+}
+\item \verb{$is_infeasible()} is \code{TRUE} if there is no solution, \code{FALSE} if there is one and \code{NA} if this
+is not known. Before \verb{$set_values()} it checks the rules only: \code{TRUE} means that they
+contradict each other.
+\item \verb{$mip_rules()} gives the list of (in)equalities.
+\item \verb{$to_lp()} gives the problem as an \code{lpSolveAPI} object.
+\item \verb{$write_lp(filename, ...)} writes the problem to a file, see \code{\link[lpSolveAPI:write.lp]{lpSolveAPI::write.lp()}}.
 }
 }
 
 \examples{
 rules <- validator(x > 1)
-mr <- miprules(rules)
-mr$to_lp()
-mr$set_values(c(x=0), weights=c(x=1))
-mr$execute()
+mip <- miprules(rules)
+
+# add a record: x = 0 breaks the rule
+mip$set_values(c(x = 0), weights = c(x = 1))
+mip$mip_rules()
+
+# find the errors
+result <- mip$execute()
+result$errors
+result$outcome
 }
 \seealso{
 Other Mixed Integer Problem:

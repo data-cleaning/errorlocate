@@ -2,36 +2,63 @@
 % Please edit documentation in R/linear.R
 \name{is_linear}
 \alias{is_linear}
-\title{Check which rules are linear rules.}
+\title{Which rules are linear?}
 \usage{
 is_linear(x, ...)
 }
 \arguments{
-\item{x}{\code{\link[validate:validator]{validate::validator()}} object containing data validation rules}
+\item{x}{rules made with \code{\link[validate:validator]{validate::validator()}}, or an \code{expression}.}
 
 \item{...}{not used}
 }
 \value{
-\code{logical} indicating which rules are (purely) linear.
+\code{logical} with a value for each rule: \code{TRUE} if the rule is linear.
 }
 \description{
-Check which rules are linear rules.
+\code{is_linear()} checks for each rule if it is linear: a sum of variables, each multiplied by a
+number, that is compared with another sum or number.
 }
-\note{
-\code{errorlocate} supports linear,
-categorical and conditional rules to be used in finding errors. Other rule types
-are ignored during error finding.
+\details{
+Examples of linear rules are \code{age >= 0}, \code{profit + cost == turnover} and
+\code{cost >= 0.6 * turnover}. Not linear are for example \code{x * y > 1} and \code{x^2 > 1}.
 }
-\examples{
-v <- validator(
-  A \%in\% c("a1", "a2"),
-  B \%in\% c("b1", "b2"),
-  if (A == "a1") B == "b1",
-  y > x,
-  z + 1 < 2*x + 3*y
-)
+\section{Which rules can errorlocate use?}{
 
-is_linear(v)
+
+\code{\link[=locate_errors]{locate_errors()}} can use three types of rules:
+\itemize{
+\item \strong{linear} rules are about numbers, e.g. \code{profit + cost == turnover}. See \code{\link[=is_linear]{is_linear()}}.
+\item \strong{categorical} rules are about categories or \code{TRUE}/\code{FALSE}, e.g.
+\code{if (pregnant == TRUE) sex == "female"}. See \code{\link[=is_categorical]{is_categorical()}}.
+\item \strong{conditional} rules combine the other types with \code{if}, "or" (\code{|}) or "and" (\code{&}), e.g.
+\code{if (income > 0) age >= 16}. See \code{\link[=is_conditional]{is_conditional()}}.
+}
+
+At least one rule of these types is needed. Other rules are ignored with a warning. Errors that
+only break such a rule are not found. Examples are rules with \code{!=} for numbers, products of
+variables, and functions of a variable such as \code{mean(x)}, \code{abs(x)} or \code{nchar(x)}.
+
+Some of these can be rewritten. A ratio such as \code{cost / turnover >= 0.6} is rewritten for you
+into \code{cost >= 0.6 * turnover}, which assumes that \code{turnover} is positive.
+
+Logarithms (\code{log}, \code{log2}, \code{log10} and \code{log1p}) of a variable are experimental: they are used
+after \code{options(errorlocate.allow_log = TRUE)}, and are approximated.
+}
+
+\examples{
+rules <- validator(
+  y > x,                        # linear
+  z + 1 < 2 * x + 3 * y,        # linear
+  A \%in\% c("a1", "a2"),         # categorical
+  if (A == "a1") B == "b1",     # categorical
+  if (A == "a1") x > 1,         # conditional
+  x^2 > 1                       # not supported
+)
+is_linear(rules)
+
+# Which rules can not be used by `locate_errors()`?
+can_be_used <- is_linear(rules) | is_categorical(rules) | is_conditional(rules)
+rules[!can_be_used]
 }
 \seealso{
 Other rule type:

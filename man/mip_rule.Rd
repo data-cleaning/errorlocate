@@ -2,16 +2,30 @@
 % Please edit documentation in R/mip_rule.R
 \name{mip_rule}
 \alias{mip_rule}
-\title{Create a rule used by mip}
+\title{Create one (in)equality of a mixed integer problem}
 \usage{
 mip_rule(a, op, b, rule, type, weight = Inf, ...)
 }
 \arguments{
-\item{a}{named vector with coefficients}
+\item{a}{\code{numeric} with the coefficients, its names are the variables.}
 
-\item{op}{operator in ("<=", "==", ">=", ">", "<")}
+\item{op}{operator: \code{"<="}, \code{"=="}, \code{">="}, \code{">"} or \code{"<"}.}
+
+\item{b}{\code{numeric}, the right hand side.}
+
+\item{rule}{name of the rule.}
+
+\item{type}{\code{character} with the type of each variable: \code{"double"} (default) or \code{"binary"} (0 or
+1).}
+
+\item{weight}{weight of the rule. \code{Inf} (default) means that the rule must be satisfied.}
+
+\item{...}{not used}
+}
+\value{
+a \code{mip_rule} object.
 }
 \description{
-Create a rule used by mip
+A \code{mip_rule} stores \verb{a[1]*x1 + a[2]*x2 + ... <op> b}, e.g. \code{x - 2*y <= 3}.
 }
 \keyword{internal}

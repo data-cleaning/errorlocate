@@ -1,23 +1,28 @@
-dat <- read.csv(text=
-"age,country
-  49,     NL
-  23,     DE
-", strip.white=TRUE)
+dat <- data.frame(
+  age     = c(49, 23),
+  country = c("NL", "DE")
+)
 
-weight <- c(age = 2, country = 1)
-expand_weights(dat, weight)
+# `age` is more reliable than `country`
+expand_weights(dat, c(age = 2, country = 1))
 
-weight <- c(2, 1)
-expand_weights(dat, weight, as.data.frame = TRUE)
+# The same without names: use the order of the columns
+expand_weights(dat, c(2, 1))
 
-# works too
-weight <- c(country=5)
-expand_weights(dat, weight)
+# Variables that are not mentioned have weight 1
+expand_weights(dat, c(country = 5))
 
-# specify a per row weight for country
-weight <- data.frame(country=c(1,5))
-expand_weights(dat, weight)
+# `country` must not be changed
+expand_weights(dat, c(country = Inf))
 
-# country should not be changed!
-weight <- c(country = Inf)
-expand_weights(dat, weight)
+# A different weight for `country` in each record
+expand_weights(dat, data.frame(country = c(1, 5)))
+
+# Create a table, adjust it and use it in `locate_errors()`:
+# the age of the second person is less reliable
+weight <- expand_weights(dat, c(age = 2), as.data.frame = TRUE)
+weight$age[2] <- 0.5
+weight
+
+rules <- validator(if (country == "DE") age >= 25)
+locate_errors(dat, rules, weight = weight)$errors

@@ -2,19 +2,19 @@
 % Please edit documentation in R/categorical.R
 \name{cat_as_mip_rules}
 \alias{cat_as_mip_rules}
-\title{get categorical rules as mip_rules}
+\title{Translate categorical rules into mip rules}
 \usage{
 cat_as_mip_rules(x, ...)
 }
 \arguments{
-\item{x}{expressionset object}
+\item{x}{validator object}
 
 \item{...}{not used}
 }
 \value{
-list of mip_rule
+\code{list} of \code{\link[=mip_rule]{mip_rule()}} objects.
 }
 \description{
-get categorical rules as mip_rules
+Rules that are not categorical are skipped.
 }
 \keyword{internal}

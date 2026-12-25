@@ -31,7 +31,7 @@ It follows this simple recipe (Fellegi-Holt):
 
 `errorlocate` does this by translating the validation rules and record values 
 into a mixed integer problem (see `vignette("inspect_mip", package="errorlocate"`) and solving it using the R package
-`lpSolveAPI`.
+`lpSolveAPI` or, optionally, `highs`.
 
 ## Workflow
 
@@ -221,3 +221,27 @@ le <- locate_errors(d, rules, timeout=30)
 # duration is in seconds.
 le$duration
 ```
+
+### Choosing a solver
+
+If records reach the time limit, a different solver may help. By default `errorlocate` uses `lpSolveAPI`, 
+which is fast for small problems. For large problems HiGHS (package `highs`) is often much faster:
+
+```{r, eval=FALSE}
+le <- locate_errors(d, rules, solver = "highs")
+```
+
+`$outcome` shows for each record if the solution is `"optimal"`, or that there may be a better one (`"feasible"`):
+
+```{r}
+table(le$outcome)
+```
+
+Options of a solver are set with `solver_lpsolve()` and `solver_highs()`. For example, to accept a solution 
+that is at most 5% worse than the best one:
+
+```{r, eval=FALSE}
+le <- locate_errors(d, rules, solver = solver_highs(mip_rel_gap = 0.05))
+```
+
+See `vignette("solvers", package = "errorlocate")` for a comparison of both solvers.

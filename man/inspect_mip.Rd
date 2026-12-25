@@ -2,67 +2,92 @@
 % Please edit documentation in R/inspect_mip.R
 \name{inspect_mip}
 \alias{inspect_mip}
-\title{Inspect the MIP problem formulation}
+\title{Look inside the problem for one record}
 \usage{
-inspect_mip(data, x, weight, ...)
+inspect_mip(data, x, weight, ..., solver = "lpsolve")
 }
 \arguments{
-\item{data}{data to be checked}
+\item{data}{\code{data.frame} or \code{list} with the record to inspect.}
 
-\item{x}{validation rules or errorlocalizer object to be used for finding
-possible errors.}
+\item{x}{rules made with \code{\link[validate:validator]{validate::validator()}}. Linear, categorical and conditional rules can
+be used, see \code{\link[=is_linear]{is_linear()}} for an explanation. Advanced: an \code{ErrorLocalizer} object.}
 
-\item{weight}{\code{numeric} optional weight specification to be used in the
-error localization (see \code{\link[=expand_weights]{expand_weights()}}).}
+\item{weight}{optional, a \code{numeric} with the weight of each variable, e.g. \code{c(age = 2)}.}
 
-\item{...}{optional parameters that are passed to \code{\link[lpSolveAPI:lp.control]{lpSolveAPI::lp.control()}} (see details)}
+\item{...}{advanced: \code{n} is the number of points used to approximate a logarithm, default 10.}
+
+\item{solver}{the solver to use: \code{"lpsolve"} (default), \code{"highs"}, or a solver with options, see
+\code{\link[=solver_lpsolve]{solver_lpsolve()}}. For most data the default is fine.}
+}
+\value{
+a \link[=MipRules-class]{MipRules} object.
 }
 \description{
-Utility function to inspect the MIP problem for one record.
-\code{inspect_mip} can be used as a drop-in replacement for \code{\link[=locate_errors]{locate_errors()}}, but
-it only uses the first record when multiple rows are supplied.
+\code{inspect_mip()} shows how your rules and one record are translated into the problem that is given
+to the solver. It is meant for advanced users who want to find out why a result is not what they
+expected, or why a record takes much time.
 }
 \details{
-This is useful for debugging how one record is translated into a mixed integer
-problem, including the generated rules, objective, and LP representation.
-See \code{vignette("inspect_mip")} for more details.
+Use it in the same way as \code{\link[=locate_errors]{locate_errors()}}: replace the name of the function, and supply the
+record that you want to inspect, e.g. \code{inspect_mip(data[5, ], rules)}. If \code{data} has more than
+one record, only the first is used and you get a warning.
 }
+\section{What is a MIP?}{
+
+
+MIP stands for mixed integer problem: find the values with the lowest cost that satisfy a list of
+(in)equalities, in which some variables can only be 0 or 1. In \code{errorlocate} each variable, e.g.
+\code{x}, has a companion \code{.delta_x}. It is 1 if \code{x} is wrong and 0 if it is correct. The cost is the
+total weight of the variables that are wrong.
+}
+
+\section{What can you do with the result?}{
+
+
+With \code{mip <- inspect_mip(data, rules)}:
+\itemize{
+\item \code{print(mip)} shows the problem.
+\item \code{mip$mip_rules()} gives the (in)equalities, made from the rules and the values.
+\item \code{mip$objective} gives the weights, including a little noise (see \code{\link[=add_noise]{add_noise()}}).
+\item \code{mip$execute()} solves the problem. In the result \verb{$errors} tells which variables are wrong,
+\verb{$outcome} how the search ended, and \verb{$values} is an example of values that satisfy the rules.
+\item \code{mip$is_infeasible()} is \code{TRUE} if there is no solution.
+}
+
+\code{vignette("inspect_mip", package = "errorlocate")} explains step by step how rules are
+translated.
+}
+
 \examples{
 rules <- validator(x > 1)
-data <- list(x = 0)
-weight <- c(x = 1)
+data <- data.frame(x = 0) # breaks the rule
 
 mip <- inspect_mip(data, rules)
+
+# The problem that is given to the solver
 print(mip)
 
-# inspect the LP problem (prior to solving it with lpSolveAPI)
-lp <- mip$to_lp()
-print(lp)
-
-# for large problems write the LP problem to disk for inspection
-# lpSolveAPI::write.lp(lp, "my_problem.lp")
-
-# solve the MIP system / find a solution
-res <- mip$execute()
-names(res)
-
-# lpSolveAPI status of finding a solution
-res$s
-
-# LP problem after solving (often simplified version of first LP)
-res$lp
-
-# records that are deemed "faulty"
-res$errors
-
-# values of variables used in the MIP formulation. Also contains a valid solution
-# for "faulty" variables
-res$values
-
-# see the derived MIP rules and objective function, used in the construction of
-# the LP problem
+# The rules and the values as (in)equalities. "V1" is the rule, "x_ub" and "x_lb" say that `x` is 0,
+# unless `.delta_x` is 1
 mip$mip_rules()
+
+# The weights, including a little noise
 mip$objective
+
+# Solve the problem
+result <- mip$execute()
+
+# `x` is wrong
+result$errors
+result$outcome
+
+# Values that satisfy the rules: this is an example, not a good imputation
+result$values
+
+# For a large problem it is easier to write it to a file
+\dontrun{
+mip$write_lp("my_problem.lp")
+}
 }
 \seealso{
 Other Mixed Integer Problem:

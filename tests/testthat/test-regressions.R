@@ -143,3 +143,66 @@ describe("weight of a record", {
     expect_equal(le$weight, c(2, 5, 0))
   })
 })
+
+describe("tolerances of lpSolve", {
+  it("does not report too many errors as optimal", {
+    skip_on_cran() # repeats the same record many times
+    # with `epspivot = 1e-15` 3 errors were found for some seeds, depending on the noise
+    rules <- validator(
+      turnover1 == wages1 + materials1 + profit1,
+      wages1 >= 0,
+      materials1 >= 0,
+      wages1 <= 0.7 * turnover1,
+      if (materials1 > 0) turnover1 >= 10,
+      turnover2 == wages2 + materials2 + profit2,
+      wages2 >= 0,
+      materials2 >= 0,
+      wages2 <= 0.7 * turnover2,
+      if (materials2 > 0) turnover2 >= 10,
+      total == turnover1 + turnover2,
+      size %in% c("small", "large"),
+      if (size == "small") total <= 600
+    )
+    d <- data.frame(
+      wages1 = 11, materials1 = 66, profit1 = 48, turnover1 = 125,
+      wages2 = 37, materials2 = 72, profit2 = 78, turnover2 = -181,
+      total = -309, size = "small"
+    )
+    weight <- vapply(1:20, function(seed){
+      set.seed(seed)
+      locate_errors(d, rules)$weight
+    }, 1)
+    expect_equal(weight, rep(2, 20)) # `turnover2` and `total`
+  })
+})
+
+describe("rules with log2", {
+  it("uses the inverse of log2", {
+    withr::local_options(errorlocate.allow_log = TRUE)
+    rules <- validator(y == log2(x), x >= 1)
+    mip <- inspect_mip(data.frame(x = 8, y = 0), rules, weight = c(x = Inf, y = 1))
+    # the approximation is exact in its points
+    points <- log_constraint_rules("x", "x._log2", "log2", n = 5, r = c(1, 16))
+    expect_equal(unname(points[[2]]$a[-1]), c(1, 2, 4, 8, 16))
+    expect_equal(mip$execute()$values[["y"]], 3, tolerance = 0.05)
+  })
+  it("finds an error", {
+    withr::local_options(errorlocate.allow_log = TRUE)
+    d <- data.frame(x = c(2, 9, 50))
+    expect_equal(locate_errors(d, validator(log2(x) <= 3))$errors[, "x"], c(FALSE, TRUE, TRUE))
+  })
+})
+
+describe("rules that are not supported", {
+  it("gives a clear error when no rule can be used", {
+    d <- data.frame(x = 1)
+    message <- "no rules that can be used"
+    expect_error(suppressWarnings(locate_errors(d, validator(x^2 > 3))), message)
+    expect_error(suppressWarnings(inspect_mip(d, validator(x^2 > 3))), message)
+  })
+  it("still uses the other rules", {
+    d <- data.frame(x = 1)
+    expect_warning(le <- locate_errors(d, validator(x^2 > 3, x > 2)), "Ignoring non linear rules")
+    expect_true(le$errors[1, "x"])
+  })
+})

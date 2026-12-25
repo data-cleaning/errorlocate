@@ -1,30 +1,38 @@
-#' Create a mip object from a validator object
+#' Rules as a mixed integer problem
 #'
-#' Create a `MipRules` object from [validate::validator()] rules.
-#' This utility class translates rules into a mixed integer problem.
+#' `miprules()` translates rules made with [validate::validator()] into a mixed integer problem
+#' (MIP). This is the internal engine of the package.
 #'
-#' Most users should use [locate_errors()], which handles translation and
-#' execution automatically. `MipRules` is mainly for advanced users who want to
-#' inspect or customize the optimization setup.
+#' Most users do not need it: use [locate_errors()] to find errors, and [inspect_mip()] to see how a
+#' record is translated. Use `miprules()` if you want to do these steps yourself, for example to
+#' solve many variations of a record.
+#'
+#' @section Steps:
+#'
+#' 1. `mip <- miprules(rules)` translates the rules.
+#' 2. `mip$set_values(values, weights)` adds the values of a record, and their weights.
+#' 3. `mip$execute()` solves the problem.
 #'
 #' @section Methods:
-#' The `MipRules` class contains the following methods:
-#' \itemize{
-#'   \item `$execute(timeout = 60, ...)` solves the mixed integer problem, using at most `timeout`
-#'   seconds. Other arguments are passed to [lpSolveAPI::lp.control()].
-#'   \item `$to_lp()` transforms the object into an `lp_solve` problem object.
-#'   \item `$is_infeasible` checks whether the current rule system is infeasible.
-#'   \item `$set_values()` sets observed values and weights (objective function).
-#' }
+#'
+#' - `$set_values(values, weights)` sets the values of a record and their weights. Both have the
+#'   names of the variables. Without weights all variables have weight 1. Without values the record
+#'   is removed.
+#' - `$execute(timeout = 60, ...)` solves the problem within `timeout` seconds. Other arguments are
+#'   options for the solver, see [solver_lpsolve()]. The result is a list with, among others:
+#'     - `$errors`: which variables are wrong.
+#'     - `$outcome`: how the search ended, see [errorlocation-class()].
+#'     - `$values`: values of all variables in the problem, that satisfy the rules.
+#' - `$is_infeasible()` is `TRUE` if there is no solution, `FALSE` if there is one and `NA` if this
+#'   is not known. Before `$set_values()` it checks the rules only: `TRUE` means that they
+#'   contradict each other.
+#' - `$mip_rules()` gives the list of (in)equalities.
+#' - `$to_lp()` gives the problem as an `lpSolveAPI` object.
+#' - `$write_lp(filename, ...)` writes the problem to a file, see [lpSolveAPI::write.lp()].
 #'
 #' @family Mixed Integer Problem
 #' @exportClass MipRules
-#' @examples
-#' rules <- validator(x > 1)
-#' mr <- miprules(rules)
-#' mr$to_lp()
-#' mr$set_values(c(x=0), weights=c(x=1))
-#' mr$execute()
+#' @example ./examples/miprules.R
 #' @export miprules
 miprules <- setRefClass("MipRules",
    fields = list(
@@ -36,12 +44,15 @@ miprules <- setRefClass("MipRules",
      ._vars        = "character",
      ._vars_num    = "character",
      ._log_transform = "data.frame",
-     ._values      = "ANY"
+     ._values      = "ANY",
+     solver        = "ANY"
    ),
    methods = list(
-     initialize = function(rules = NULL, n = 10){
+     initialize = function(rules = NULL, n = 10, solver = "lpsolve"){
        if (is.null(rules)){ return() } # needed for `$copy()`
        rules <<- rules
+       ._values <<- list()
+       solver <<- as_solver(solver)
 
        ._miprules <<- to_miprules(rules)
        ._vars <<- get_translatable_vars(rules)
@@ -71,6 +82,7 @@ miprules <- setRefClass("MipRules",
      ){
        if (missing(values) || length(values) == 0){
          objective <<- numeric()
+         ._values <<- list()
          ._value_rules <<- list()
          return(invisible())
        }
@@ -111,11 +123,16 @@ miprules <- setRefClass("MipRules",
      to_lp = function(...){
        translate_mip_lp(mip_rules(), objective, ...)
      },
+     problem = function(){
+       mip_problem(mip_rules(), objective, observed = ._values)
+     },
      write_lp = function(filename, ...){
-        lpSolveAPI::write.lp(to_lp(), filename, ...)
+       lpSolveAPI::write.lp(to_lp(), filename, ...)
      },
      execute = function(timeout = 60, ...){
-       res <- solve_mip_lp(mip_rules(), objective, timeout = lp_timeout(timeout), ...)
+       s <- solver
+       s$options <- utils::modifyList(s$options, list(...))
+       res <- solve_mip(s, problem(), timeout = timeout)
 
        # a variable is erroneous when its soft constraint is violated. Variables with an infinite
        # weight have no soft constraint
@@ -126,18 +143,24 @@ miprules <- setRefClass("MipRules",
 
        list(
          s = res$status,
-         solution = isTRUE(res$feasible),
+         outcome = res$outcome,
+         solution = res$solution,
          values = res$values,
-         lp = res$lp,
+         lp = res$model,
          adapt = adapt,
          errors = adapt
        )
      },
      is_infeasible = function(){  # since we only check a subset of the rules,
        mr <- mip_rules()          # we can only detect infeasiblity, not feasiblity
-       vars <- get_mr_vars(mr)
-       obj <- setNames(rep(1, length(vars)), vars)
-       !solve_mip_lp(mr, obj, break.at.first = TRUE)$feasible
+       outcome <- solve_mip(solver, mip_problem(mr))$outcome
+       switch(
+         outcome,
+         optimal    = ,
+         feasible   = FALSE,
+         infeasible = TRUE,
+         NA         # unknown
+       )
      },
      show = function(){
        cat("Mip rules object:\n")
